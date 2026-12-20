@@ -1,0 +1,122 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-20T13:34:41.712Z"
+  },
+  "title": "Spice Route Brand Guideline",
+  "namespace": "SpiceRoute",
+  "libraries": [],
+  "sections": {},
+  "groups": [
+    "Logos",
+    "Imagery"
+  ],
+  "assetGroups": {
+    "Logos": {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "spice-route-stacked.svg",
+        "spice-route-stacked-reverse.svg",
+        "spice-route-horizontal.svg",
+        "spice-route-horizontal-reverse.svg",
+        "spice-route-icon.svg",
+        "spice-route-signpost.svg",
+        "road-band.svg",
+        "stacked-gradient.png",
+        "horizontal-gradient.png"
+      ],
+      "files": {
+        "spice-route-stacked.svg": {
+          "name": "spice-route-stacked.svg",
+          "blob": "bd3d738abcb4290a7524b660c5b94932",
+          "size": 29416,
+          "type": "image/svg+xml"
+        },
+        "spice-route-stacked-reverse.svg": {
+          "name": "spice-route-stacked-reverse.svg",
+          "blob": "04a2c97f29a982440eb878df0e3c0413",
+          "size": 29819,
+          "type": "image/svg+xml"
+        },
+        "spice-route-horizontal.svg": {
+          "name": "spice-route-horizontal.svg",
+          "blob": "5fba7608ba269046a985ff43d72ce399",
+          "size": 29414,
+          "type": "image/svg+xml"
+        },
+        "spice-route-horizontal-reverse.svg": {
+          "name": "spice-route-horizontal-reverse.svg",
+          "blob": "97816a01f14dced1cca12c23c27c47f0",
+          "size": 30543,
+          "type": "image/svg+xml"
+        },
+        "spice-route-icon.svg": {
+          "name": "spice-route-icon.svg",
+          "blob": "dfa735957c80c320a9b92a9efbed3f1a",
+          "size": 3632,
+          "type": "image/svg+xml"
+        },
+        "spice-route-signpost.svg": {
+          "name": "spice-route-signpost.svg",
+          "blob": "9896a3575d2227fcdf21d0c810c4ead0",
+          "size": 31055,
+          "type": "image/svg+xml"
+        },
+        "road-band.svg": {
+          "name": "road-band.svg",
+          "blob": "a7e07392bf2dfad4453b38904acc4a16",
+          "size": 30066,
+          "type": "image/svg+xml"
+        },
+        "stacked-gradient.png": {
+          "name": "stacked-gradient.png",
+          "blob": "2ef9cf9abd1c6fae39700a8320150271",
+          "size": 159473,
+          "type": "image/png"
+        },
+        "horizontal-gradient.png": {
+          "name": "horizontal-gradient.png",
+          "blob": "97659ba454deb33e726e459b580c7fa0",
+          "size": 157818,
+          "type": "image/png"
+        }
+      }
+    },
+    "Imagery": {
+      "name": "Imagery",
+      "tile": "l",
+      "order": [
+        "greek-salad.jpeg",
+        "handwritten-stock-note.jpeg"
+      ],
+      "files": {
+        "greek-salad.jpeg": {
+          "name": "greek-salad.jpeg",
+          "blob": "0a57e0e69ea9b23aa5e38be8c940cc41",
+          "size": 213056,
+          "type": "image/jpeg"
+        },
+        "handwritten-stock-note.jpeg": {
+          "name": "handwritten-stock-note.jpeg",
+          "blob": "3a361300630a790e8fe27ca890d14d28",
+          "size": 150422,
+          "type": "image/jpeg"
+        }
+      }
+    }
+  },
+  "blobs": {},
+  "docs": {
+    "readme": "project/README.md",
+    "sections": []
+  },
+  "lastChange": {
+    "by": "Claude",
+    "at": "2026-12-20T14:14:28.451Z",
+    "via": "Claude Code",
+    "note": "Recipe card: list-plus add-to-cook-list icon replaces the bare +"
+  }
+}

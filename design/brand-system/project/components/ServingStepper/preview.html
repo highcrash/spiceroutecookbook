@@ -1,0 +1,13 @@
+<!-- @dsCard group="Recipe" height=120 subtitle="Rescales every amount live" -->
+<div style="padding:16px;display:flex;gap:16px;align-items:center">
+  <div class="sr-stepper" role="group" aria-label="Servings">
+    <button aria-label="Fewer servings">−</button>
+    <output aria-live="polite"><b>12</b> servings</output>
+    <button aria-label="More servings">+</button>
+  </div>
+  <span class="small" style="color:var(--ink-muted)">was 4 · ×3</span>
+</div>
+<script>
+const out=document.querySelector('output b');let n=12;
+document.querySelectorAll('.sr-stepper button').forEach((b,i)=>b.onclick=()=>{n=Math.max(1,n+(i?1:-1));out.textContent=n;});
+</script>

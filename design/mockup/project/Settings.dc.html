@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spice Route · AI usage and limits</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Figtree;src:url(/_blob/37fe49f93ee0597d178c31fc15c3b707) format("truetype");font-weight:300 900}
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+button{font-family:Figtree,'Hind Siliguri',sans-serif}
+.oct{clip-path:polygon(29.3% 0,70.7% 0,100% 29.3%,100% 70.7%,70.7% 100%,29.3% 100%,0 70.7%,0 29.3%)}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #ffffff; font-family: Figtree, 'Hind Siliguri', system-ui, sans-serif; color: #000000; display: flex; flex-direction: column">
+
+<div style="display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px; flex-shrink: 0">
+  <a href="Main.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: grid; place-items: center"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+  <div style="font-size: 18px; font-weight: 800; flex-grow: 1; min-width: 0">AI usage &amp; limits</div>
+  <span style="margin-right: 8px; padding: 2px 8px; border-radius: 4px; background: #2e2b2b; color: #fff3d9; font-size: 12px; font-weight: 700">ADMIN</span>
+</div>
+<div class="scroll" style="flex-grow: 1; overflow-y: auto; padding: 0 16px 100px">
+  <a href="Diary.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; background: #fff9ee; border: 1px solid #d9d9d9"><span style="width: 34px; height: 44px; border-radius: 3px; background: #d72f28; flex-shrink: 0"></span><span style="flex-grow: 1"><span style="display: block; font-size: 16px; font-weight: 700">Make my recipe diary</span><span style="display: block; font-size: 13px; color: #5e5757">A printable, handwritten-style PDF book</span></span><span aria-hidden="true" style="font-size: 20px">›</span></a>
+  <div style="padding: 16px; border-radius: 14px; background: #2e2b2b; color: #ffffff">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: .14em; color: #fff3d9">DECEMBER</div>
+    <div style="font-size: 30px; font-weight: 800; margin-top: 2px">$0.42 <span style="font-size: 15px; font-weight: 500; color: #e9e4dc">of $3.00 budget</span></div>
+    <div style="height: 8px; border-radius: 4px; background: #4a4545; margin: 10px 0 6px; overflow: hidden"><div style="width: 14%; height: 100%; background: #fff3d9"></div></div>
+    <div style="display: flex; justify-content: space-between; font-size: 13px; color: #e9e4dc"><span>46 of 500 calls</span><span>Hard stop at $5.00</span></div>
+  </div>
+  <h2 style="margin: 20px 0 2px; font-size: 18px; font-weight: 700">Limits</h2>
+  <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid #d9d9d9; font-size: 15px; font-weight: 600">Monthly calls (all users)<span style="display: inline-flex; align-items: center; gap: 6px"><input defaultValue="500" style="width: 84px; height: 40px; padding: 0 10px; text-align: right; border: 1.5px solid #8a8282; border-radius: 8px; font: 600 16px Figtree, sans-serif"><span style="font-size: 14px; color: #5e5757; min-width: 34px">calls</span></span></label>
+  <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid #d9d9d9; font-size: 15px; font-weight: 600">Monthly budget<span style="display: inline-flex; align-items: center; gap: 6px"><input defaultValue="3.00" style="width: 84px; height: 40px; padding: 0 10px; text-align: right; border: 1.5px solid #8a8282; border-radius: 8px; font: 600 16px Figtree, sans-serif"><span style="font-size: 14px; color: #5e5757; min-width: 34px">USD</span></span></label>
+  <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid #d9d9d9; font-size: 15px; font-weight: 600">Max limit, never passed<span style="display: inline-flex; align-items: center; gap: 6px"><input defaultValue="5.00" style="width: 84px; height: 40px; padding: 0 10px; text-align: right; border: 1.5px solid #8a8282; border-radius: 8px; font: 600 16px Figtree, sans-serif"><span style="font-size: 14px; color: #5e5757; min-width: 34px">USD</span></span></label>
+  <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid #d9d9d9; font-size: 15px; font-weight: 600">Per user, calls<span style="display: inline-flex; align-items: center; gap: 6px"><input defaultValue="100" style="width: 84px; height: 40px; padding: 0 10px; text-align: right; border: 1.5px solid #8a8282; border-radius: 8px; font: 600 16px Figtree, sans-serif"><span style="font-size: 14px; color: #5e5757; min-width: 34px">calls</span></span></label>
+  <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid #d9d9d9; font-size: 15px; font-weight: 600">Per user, budget<span style="display: inline-flex; align-items: center; gap: 6px"><input defaultValue="1.00" style="width: 84px; height: 40px; padding: 0 10px; text-align: right; border: 1.5px solid #8a8282; border-radius: 8px; font: 600 16px Figtree, sans-serif"><span style="font-size: 14px; color: #5e5757; min-width: 34px">USD</span></span></label>
+  <label style="display: flex; align-items: center; justify-content: space-between; min-height: 56px; border-bottom: 1px solid #d9d9d9; font-size: 15px; font-weight: 600">Warn me at 80 % of budget<input type="checkbox" checked="{{ true }}" style="width: 22px; height: 22px; accent-color: #d72f28"></label>
+  <p style="font-size: 13px; line-height: 19px; color: #5e5757">When a limit is reached, paid models stop until the 1st. Text still works with rules and free models; photos wait on their draft.</p>
+  <h2 style="margin: 18px 0 2px; font-size: 18px; font-weight: 700">By user</h2>
+  <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #d9d9d9; font-size: 15px"><span style="font-weight: 600">Aupee</span><span style="color: #5e5757">31 calls</span><span style="font-weight: 700; min-width: 56px; text-align: right">$0.30</span></div><div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #d9d9d9; font-size: 15px"><span style="font-weight: 600">Rumi</span><span style="color: #5e5757">15 calls</span><span style="font-weight: 700; min-width: 56px; text-align: right">$0.12</span></div>
+  <h2 style="margin: 18px 0 2px; font-size: 18px; font-weight: 700">By model</h2>
+  <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #d9d9d9; font-size: 15px"><span style="font-weight: 600">Claude Haiku 5.5 · photos</span><span style="color: #5e5757">34 calls</span><span style="font-weight: 700; min-width: 56px; text-align: right">$0.18</span></div><div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #d9d9d9; font-size: 15px"><span style="font-weight: 600">Claude Sonnet 5.5 · hard pages</span><span style="color: #5e5757">5 calls</span><span style="font-weight: 700; min-width: 56px; text-align: right">$0.24</span></div><div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #d9d9d9; font-size: 15px"><span style="font-weight: 600">OpenRouter free · text</span><span style="color: #5e5757">22 calls</span><span style="font-weight: 700; min-width: 56px; text-align: right">$0.00</span></div>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #d9d9d9"><a href="Settings.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 8px; font-size: 16px; font-weight: 700; background: #d72f28; color: #ffffff; border: 2px solid #d72f28; ">Save limits</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

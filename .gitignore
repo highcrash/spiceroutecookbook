@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+*.env
+data/local/
+data/uploads/
+data/pglite/
+web/dist/
+*.log
+data/stores/
+
+# private source material (not for a public repo)
+Recipes Handnote Photo/
+data/diaries/
+data/backups/

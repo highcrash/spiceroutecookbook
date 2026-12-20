@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spice Route · Start cooking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Figtree;src:url(/_blob/37fe49f93ee0597d178c31fc15c3b707) format("truetype");font-weight:300 900}
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+button{font-family:Figtree,'Hind Siliguri',sans-serif}
+.oct{clip-path:polygon(29.3% 0,70.7% 0,100% 29.3%,100% 70.7%,70.7% 100%,29.3% 100%,0 70.7%,0 29.3%)}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #ffffff; font-family: Figtree, 'Hind Siliguri', system-ui, sans-serif; color: #000000; display: flex; flex-direction: column">
+
+<div style="flex-grow: 1; background: #8f8a85; position: relative">
+  <div style="padding: 70px 16px 0; color: #ffffff; opacity: .55"><div style="font-size: 28px; font-weight: 800">Christmas dinner</div><div style="font-size: 15px">Thu 24 Dec · 24 guests</div></div>
+  <div role="dialog" aria-label="How do you want to cook?" style="position: absolute; left: 0; right: 0; bottom: 0; background: #ffffff; border-radius: 18px 18px 0 0; padding: 0 16px 20px">
+    <div aria-hidden="true" style="height: 12px; background-color: #2e2b2b; background-image: linear-gradient(90deg, #fff3d9 0 60%, transparent 60%); background-size: 22px 2px; background-repeat: repeat-x; background-position: 0 5px; border-radius: 2px; margin: 0 -16px 16px; border-radius: 18px 18px 0 0"></div>
+    <div style="display: flex; align-items: center; justify-content: space-between"><h1 style="margin: 0; font-size: 22px; font-weight: 800">How do you want to cook?</h1><a href="CookList.dc.html" aria-label="Close" style="width: 44px; height: 44px; display: grid; place-items: center"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a></div>
+    <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+      <button onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="display: flex; gap: 12px; width: 100%; text-align: left; margin-top: 12px; padding: 14px; border-radius: 12px; border: 2px solid {{m.border}}; background: {{m.bg}}; cursor: pointer">
+        <span style="width: 22px; height: 22px; border-radius: 11px; border: 2px solid {{m.border}}; display: grid; place-items: center; flex-shrink: 0; margin-top: 2px"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{m.dot}}"></span></span>
+        <span><span style="display: block; font-size: 17px; font-weight: 800; color: #000000">{{m.title}}</span><span style="display: block; font-size: 14px; line-height: 20px; color: #5e5757; margin-top: 2px">{{m.text}}</span></span>
+      </button>
+    </sc-for>
+    <sc-if value="{{batch}}" hint-placeholder-val="{{ true }}">
+      <div style="font-size: 14px; font-weight: 700; margin: 16px 0 4px">Prep together</div>
+      <sc-for list="{{recs}}" as="r" hint-placeholder-count="5">
+        <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid #d9d9d9; font-size: 16px">
+          <input type="checkbox" checked="{{r.on}}" onChange="{{r.toggle}}" style="width: 22px; height: 22px; accent-color: #d72f28">
+          <span style="width: 10px; height: 10px; border-radius: 2px; background: {{r.c}}"></span>
+          <span style="flex-grow: 1; font-weight: 600">{{r.name}}</span><span style="font-size: 14px; color: #5e5757">{{r.n}}</span>
+        </label>
+      </sc-for>
+    </sc-if>
+    <div style="margin-top: 16px"><a href="{{href}}" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 8px; font-size: 16px; font-weight: 700; background: #d72f28; color: #ffffff; border: 2px solid #d72f28; "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"></path><path d="M6 17h12"></path></svg>{{cta}}</a></div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mode: 'batch', off: { 3: true, 4: true } }; }
+  renderVals() {
+    const R = ['#5170ff', '#7c6ef2', '#a76be1', '#d368d2', '#ff66c4'];
+    const M = [['batch', 'Batch prep', 'Do the shared prep for several dishes at once: one pile of onions, one batch of paste. Best for 3+ dishes.'], ['single', 'One recipe at a time', 'Step by step through each recipe, sub-recipes first.']];
+    const modes = M.map((m) => { const on = this.state.mode === m[0]; return { title: m[1], text: m[2], on: on ? 'true' : 'false', border: on ? '#d72f28' : '#d9d9d9', bg: on ? '#fff9ee' : '#ffffff', dot: on ? '#d72f28' : 'transparent', pick: () => this.setState({ mode: m[0] }) }; });
+    const names = [['Chinigura Polao', '24'], ['Chicken Roast', '24'], ['Shami Kabab', '12'], ['Borhani', '30'], ['Firni', '24']];
+    const recs = names.map((x, i) => ({ name: x[0], n: x[1] + ' servings', c: R[i], on: !this.state.off[i], toggle: () => { const o = Object.assign({}, this.state.off); o[i] = !o[i]; this.setState({ off: o }); } }));
+    const count = recs.filter((r) => r.on).length;
+    const batch = this.state.mode === 'batch';
+    return { modes: modes, recs: recs, batch: batch, cta: batch ? 'Start batch prep · ' + count + ' dishes' : 'Start cooking', href: batch ? 'BatchPrep.dc.html' : 'CookMode.dc.html' };
+  }
+}
+</script>
+</body>
+</html>

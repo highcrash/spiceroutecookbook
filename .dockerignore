@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+web/dist
+data/pglite
+data/uploads
+data/local
+data/diaries
+data/backups
+design
+docs
+Recipes Handnote Photo
+CookBook.pdf
+.git
+.claude
+server/scripts/try-*.ts
+**/*.log

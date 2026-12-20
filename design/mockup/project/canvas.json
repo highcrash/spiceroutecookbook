@@ -1,0 +1,212 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-20T14:01:00Z"
+  },
+  "title": "Spice Route App Mockup",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 470,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Book (home)",
+      "is_interactive": true
+    },
+    "Login.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Login",
+      "is_interactive": true
+    },
+    "AddQuick.dc.html": {
+      "x": 940,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Quick add",
+      "is_interactive": true
+    },
+    "Review.dc.html": {
+      "x": 1410,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "4 · Review import",
+      "is_interactive": true
+    },
+    "Recipe.dc.html": {
+      "x": 1880,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "5 · Recipe",
+      "is_interactive": true
+    },
+    "CookList.dc.html": {
+      "x": 0,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "6 · Cook list",
+      "is_interactive": true
+    },
+    "StartCooking.dc.html": {
+      "x": 470,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "7 · Start cooking",
+      "is_interactive": true
+    },
+    "BatchPrep.dc.html": {
+      "x": 940,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "8 · Batch prep",
+      "is_interactive": true
+    },
+    "CookMode.dc.html": {
+      "x": 1410,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "9 · Cook mode",
+      "is_interactive": true
+    },
+    "Shopping.dc.html": {
+      "x": 1880,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "10 · Shopping list",
+      "is_interactive": true
+    },
+    "Settings.dc.html": {
+      "x": 2350,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "11 · AI limits (admin)",
+      "is_interactive": true
+    },
+    "Ingredient.dc.html": {
+      "x": 2820,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "12 · Ingredient detail",
+      "is_interactive": true
+    },
+    "Diary.dc.html": {
+      "x": 0,
+      "y": 2828,
+      "w": 390,
+      "h": 844,
+      "title": "13 · Make my recipe diary",
+      "is_interactive": true
+    },
+    "DiaryNotebook.dc.html": {
+      "x": 1750,
+      "y": 2828,
+      "w": 560,
+      "h": 794,
+      "title": "Diary style 3 · Kitchen Notebook (A5 page)"
+    },
+    "DiaryJournal.dc.html": {
+      "x": 2390,
+      "y": 2828,
+      "w": 560,
+      "h": 794,
+      "title": "Diary style 4 · Spice Route Journal (A5 page)"
+    },
+    "DiaryCards.dc.html": {
+      "x": 3030,
+      "y": 2828,
+      "w": 560,
+      "h": 794,
+      "title": "Diary style 5 · Recipe Cards (A5 page)"
+    },
+    "DiaryBujo.dc.html": {
+      "x": 470,
+      "y": 2828,
+      "w": 560,
+      "h": 794,
+      "title": "Diary style 1 · Bullet Journal (A5 page)"
+    },
+    "DiaryFramed.dc.html": {
+      "x": 1110,
+      "y": 2828,
+      "w": 560,
+      "h": 794,
+      "title": "Diary style 2 · Framed Keepsake (A5 page)"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Login.dc.html",
+    "AddQuick.dc.html",
+    "Review.dc.html",
+    "Recipe.dc.html",
+    "CookList.dc.html",
+    "StartCooking.dc.html",
+    "BatchPrep.dc.html",
+    "CookMode.dc.html",
+    "Shopping.dc.html",
+    "Settings.dc.html",
+    "Ingredient.dc.html",
+    "Diary.dc.html",
+    "DiaryNotebook.dc.html",
+    "DiaryJournal.dc.html",
+    "DiaryCards.dc.html",
+    "DiaryBujo.dc.html",
+    "DiaryFramed.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": 0,
+      "text": "Capture → read → recipe",
+      "kind": "title1",
+      "maxW": 2270
+    },
+    "t2": {
+      "x": 0,
+      "y": 1264,
+      "text": "Plan → shop → cook",
+      "kind": "title1",
+      "maxW": 3210
+    },
+    "s1": {
+      "x": 2350,
+      "y": 300,
+      "w": 340,
+      "text": "Clickable: press Play on any screen. Book → card → Recipe (Edit, Story, History; tap an ingredient for its page). Add → Quick add → Review. Christmas dinner → Cook list → Start cooking → Batch prep → Cook mode. More → Make my recipe diary. Sample data is illustrative.",
+      "fill": "orange"
+    },
+    "t3": {
+      "x": 0,
+      "y": 2528,
+      "text": "Recipe diary → printable PDF",
+      "kind": "title1",
+      "maxW": 3590
+    }
+  },
+  "designSystems": [
+    {
+      "title": "Spice Route Brand Guideline",
+      "namespace": "spice-route",
+      "artifact": "https://claude.ai/artifact/E4kaBaPToRZxXdbYAhFLRk",
+      "version": "1797775135-3a1b",
+      "copiedAt": "2026-12-20T14:01:00Z"
+    }
+  ]
+}

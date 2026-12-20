@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spice Route · Batch prep</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Figtree;src:url(/_blob/37fe49f93ee0597d178c31fc15c3b707) format("truetype");font-weight:300 900}
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+button{font-family:Figtree,'Hind Siliguri',sans-serif}
+.oct{clip-path:polygon(29.3% 0,70.7% 0,100% 29.3%,100% 70.7%,70.7% 100%,29.3% 100%,0 70.7%,0 29.3%)}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #ffffff; font-family: Figtree, 'Hind Siliguri', system-ui, sans-serif; color: #000000; display: flex; flex-direction: column">
+
+<div style="display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px; flex-shrink: 0">
+  <a href="StartCooking.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: grid; place-items: center"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+  <div style="font-size: 18px; font-weight: 800; flex-grow: 1; min-width: 0">Batch prep · 3 dishes</div>
+  <span style="font-size: 14px; font-weight: 700; padding-right: 10px">{{done}} / {{total}}</span>
+</div>
+<div style="padding: 0 16px 10px; flex-shrink: 0">
+  <div aria-hidden="true" style="position: relative; height: 14px; background: #2e2b2b; border-radius: 2px; overflow: hidden">
+    <div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{pct}}; background-image: linear-gradient(90deg, #fff3d9 0 60%, transparent 60%); background-size: 22px 2px; background-repeat: repeat-x; background-position: 0 6px"></div>
+  </div>
+  <div style="display: flex; gap: 12px; margin-top: 8px; font-size: 13px; color: #5e5757"><span><b style="color: #5170ff">■</b> Polao</span><span><b style="color: #7c6ef2">■</b> Roast</span><span><b style="color: #a76be1">■</b> Kabab</span></div>
+</div>
+<div class="scroll" style="flex-grow: 1; overflow-y: auto; padding: 0 16px 100px; background: #fff9ee">
+  <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+    <div style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #5e5757; margin: 16px 0 8px">{{g.title}}</div>
+    <sc-for list="{{g.tasks}}" as="t" hint-placeholder-count="2">
+      <label style="display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 14px; margin-bottom: 10px; border-radius: 14px; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.06); opacity: {{t.op}}">
+        <input type="checkbox" checked="{{t.on}}" onChange="{{t.toggle}}" style="width: 24px; height: 24px; accent-color: #d72f28; margin-top: 2px">
+        <span>
+          <span style="display: block; font-size: 17px; font-weight: 700; text-decoration: {{t.dec}}">{{t.name}} <span style="font-weight: 400; font-size: 14px; color: #5e5757">{{t.alt}}</span></span>
+          <span style="display: block; font-size: 24px; font-weight: 800; color: #d72f28; margin-top: 2px">{{t.big}}</span>
+          <span style="display: block; font-size: 14px; color: #5e5757">{{t.sub}}</span>
+          <span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px">
+            <sc-for list="{{t.split}}" as="s" hint-placeholder-count="3"><span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 999px; background: #fff3d9; color: #2e2b2b; font-size: 13px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 2px; background: {{s.c}}"></span>{{s.t}}</span></sc-for>
+          </span>
+        </span>
+      </label>
+    </sc-for>
+  </sc-for>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #d9d9d9"><a href="CookMode.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 8px; font-size: 16px; font-weight: 700; background: #d72f28; color: #ffffff; border: 2px solid #d72f28; "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"></path><path d="M6 17h12"></path></svg>Prep done · start cooking Roast</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { done: { 0: true } }; }
+  renderVals() {
+    const R = ['#5170ff', '#7c6ef2', '#a76be1'];
+    const S = (arr) => arr.map((x) => ({ t: x[1], c: R[x[0]] }));
+    const T = [
+      ['FIRST · SUB-RECIPES', [
+        ['Ginger-garlic paste', '· Ada-roshun bata', 'make 200 g', 'blend 110 g garlic + 90 g ginger', S([[0, 'Polao 60 g'], [1, 'Roast 100 g'], [2, 'Kabab 40 g']])]
+      ]],
+      ['KNIFE WORK', [
+        ['Onion, sliced', '· Peyaj kuchi', '≈ 12–14 pcs', '≈ 850 g · medium peyaj ≈ 65 g each', S([[0, 'Polao 400 g'], [1, 'Roast 300 g'], [2, 'Kabab ≈ 150 g']])],
+        ['Green chilli, slit', '· Kacha morich', '30 pcs', '≈ 60 g', S([[0, 'Polao 12'], [1, 'Roast 18']])],
+        ['Tomato, chopped', '· Tomato', '≈ 5–6 pcs', '≈ 450 g', S([[1, 'Roast 300 g'], [2, 'Kabab 150 g']])]
+      ]],
+      ['SOAK & MARINATE', [
+        ['Soak rice', '· Chinigura', '2.8 kg', '30 min in cold water', S([[0, 'Polao']])],
+        ['Marinate chicken', '· Murgi', '6 kg', 'yogurt 1 kg, paste 100 g, salt · 2 h', S([[1, 'Roast']])]
+      ]]
+    ];
+    let k = 0, total = 0;
+    const groups = T.map((g) => ({ title: g[0], tasks: g[1].map((t) => { const id = k++; total++; const on = !!this.state.done[id]; return { name: t[0], alt: t[1], big: t[2], sub: t[3], split: t[4], on: on, op: on ? 0.55 : 1, dec: on ? 'line-through' : 'none', toggle: () => { const d = Object.assign({}, this.state.done); d[id] = !d[id]; this.setState({ done: d }); } }; }) }));
+    const done = Object.keys(this.state.done).filter((x) => this.state.done[x]).length;
+    return { groups: groups, done: done, total: total, pct: Math.round(done / total * 100) + '%' };
+  }
+}
+</script>
+</body>
+</html>

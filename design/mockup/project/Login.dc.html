@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spice Route · Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Figtree;src:url(/_blob/37fe49f93ee0597d178c31fc15c3b707) format("truetype");font-weight:300 900}
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+button{font-family:Figtree,'Hind Siliguri',sans-serif}
+.oct{clip-path:polygon(29.3% 0,70.7% 0,100% 29.3%,100% 70.7%,70.7% 100%,29.3% 100%,0 70.7%,0 29.3%)}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #ffffff; font-family: Figtree, 'Hind Siliguri', system-ui, sans-serif; color: #000000; display: flex; flex-direction: column">
+
+<div style="flex-grow: 1; display: flex; flex-direction: column; padding: 40px 24px 24px; background: #fff9ee">
+  <img src="/_blob/238a5f5b88790408778c467b1ce9bbc2" alt="Spice Route, Cookbook by Aupee" style="width: 170px; align-self: center">
+  <h1 style="margin: 28px 0 4px; font-size: 26px; font-weight: 800">Welcome back</h1>
+  <p style="margin: 0 0 20px; font-size: 15px; color: #5e5757">Sign in to your cookbook.</p>
+  <label style="font-size: 14px; font-weight: 600">Username
+    <input defaultValue="aupee" style="display: block; width: 100%; margin-top: 6px; height: 50px; padding: 0 14px; border: 1.5px solid #8a8282; border-radius: 8px; font: 400 16px Figtree, sans-serif; background: #ffffff">
+  </label>
+  <label style="font-size: 14px; font-weight: 600; margin-top: 14px">Password
+    <span style="display: flex; align-items: center; margin-top: 6px; height: 50px; padding: 0 6px 0 14px; border: 1.5px solid #8a8282; border-radius: 8px; background: #ffffff">
+      <input type="{{pwType}}" defaultValue="kitchen-secret" style="border: 0; outline: none; flex-grow: 1; min-width: 0; font: 400 16px Figtree, sans-serif; background: transparent">
+      <button onClick="{{togglePw}}" style="height: 40px; padding: 0 10px; border: 0; background: none; font-size: 14px; font-weight: 600; color: #000000; text-decoration: underline; cursor: pointer">{{pwLabel}}</button>
+    </span>
+  </label>
+  <label style="display: flex; align-items: center; gap: 10px; margin: 16px 0 22px; font-size: 15px; min-height: 44px">
+    <input type="checkbox" checked="{{ true }}" style="width: 22px; height: 22px; accent-color: #d72f28"> Keep me signed in on this phone
+  </label>
+  <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 8px; font-size: 16px; font-weight: 700; background: #d72f28; color: #ffffff; border: 2px solid #d72f28; ">Sign in</a>
+  <p style="margin: 16px 0 0; font-size: 13px; line-height: 19px; color: #5e5757; text-align: center">Accounts are made by the admin. Forgot your password? Ask Aupee to reset it.</p>
+  <div style="flex-grow: 1"></div>
+  <div aria-hidden="true" style="height: 14px; background-color: #2e2b2b; background-image: linear-gradient(90deg, #fff3d9 0 60%, transparent 60%); background-size: 22px 2px; background-repeat: repeat-x; background-position: 0 6px; border-radius: 2px; "></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { show: false }; }
+  renderVals() {
+    return { pwType: this.state.show ? 'text' : 'password', pwLabel: this.state.show ? 'Hide' : 'Show', togglePw: () => this.setState({ show: !this.state.show }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "name": "@spice/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "test": "node --test --test-concurrency=1 test/*.test.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@electric-sql/pglite": "^0.6.3",
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/static": "^11.0.0",
+    "@fontsource/architects-daughter": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/dancing-script": "^5.3.1",
+    "@fontsource/galada": "^5.3.1",
+    "@fontsource/hind-siliguri": "^5.3.1",
+    "@fontsource/kalam": "^5.3.1",
+    "@fontsource/sacramento": "^5.3.1",
+    "@fontsource/special-elite": "^5.3.1",
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1",
+    "puppeteer-core": "^26.3.0",
+    "sharp": "^0.35.6"
+  }
+}

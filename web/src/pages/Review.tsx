@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { api, photoUrl } from '../api';
+import { Icon } from '../components/Icon';
+import { TopBar, Spinner, useToast, Octa } from '../components/ui';
+import IngredientPicker from '../components/IngredientPicker';
+import NewIngredient from '../components/NewIngredient';
+
+const STATUS: Record<string, [string, string]> = { matched: ['ok', '✓ matched'], linked: ['ok', '✓ linked to your recipe'], estimate: ['suggest', '≈ estimated for shopping'], suggest: ['suggest', '? check this match'], new: ['new', '+ New ingredient'] };
+
+export default function Review() {
+  const { id } = useParams();
+  const nav = useNavigate();
+  const loc = useLocation();
+  const toast = useToast();
+  const dishIds: number[] = (loc.state as any)?.dish ?? [];
+  const [job, setJob] = useState<any>(null);
+  const [recipes, setRecipes] = useState<any[] | null>(null);
+  const [idx, setIdx] = useState(0);
+  const [meta, setMeta] = useState<any>(null);
+  const [pick, setPick] = useState<number | null>(null);
+  const [create, setCreate] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => { api('/meta').then(setMeta); }, []);
+  useEffect(() => {
+    let live = true;
+    const poll = async () => {
+      const j = await api(`/imports/${id}`);
+      if (!live) return;
+      setJob(j);
+      if (j.status === 'ready' && !recipes) setRecipes(j.draft.recipes.map((r: any) => ({ ...r, cover: dishIds[0] ?? null })));
+      if (j.status === 'pending' || j.status === 'reading') setTimeout(poll, 1200);
+    };
+    poll();
+    return () => { live = false; };
+  }, [id]);
+
+  if (!job || job.status === 'pending' || job.status === 'reading') return (
+    <main className="screen"><TopBar title="Reading your recipe…" back="/add" /><Spinner /><p className="muted" style={{ textAlign: 'center' }}>{job?.photo_ids?.length ? 'Reading the photos. Handwriting can take up to a minute.' : 'Reading…'}</p></main>
+  );
+  if (job.status === 'failed') return (
+    <main className="screen"><TopBar title="Couldn't read it" back="/add" /><div className="banner danger">{job.error}</div>
+      <div className="stack" style={{ marginTop: 14 }}><button className="btn secondary" onClick={() => api(`/imports/${id}/retry`, { method: 'POST' }).then(() => location.reload())}>Try again</button><button className="btn quiet" onClick={() => nav('/add/manual')}>Type it in instead</button></div></main>
+  );
+  if (!recipes || !meta) return <Spinner />;
+  if (!recipes.length) return <main className="screen"><TopBar title="No recipe found" back="/add" /><p className="muted">Nothing that looks like a recipe was found. Add the ingredients as a list, or type it in by hand.</p></main>;
+  const r = recipes[idx];
+  const set = (p: any) => setRecipes(recipes.map((x, i) => (i === idx ? { ...x, ...p } : x)));
+  const setLine = (k: number, p: any) => set({ lines: r.lines.map((l: any, i: number) => (i === k ? { ...l, ...p } : l)) });
+  const draft = job.draft;
+
+  async function saveAll() {
+    setSaving(true);
+    try {
+      const res = await api(`/imports/${id}/confirm`, { body: { recipes: recipes!.map((x) => ({ ...x, photo_ids: [...(job.photo_ids ?? []), ...(x.cover ? [x.cover] : [])] })), cover_photo_ids: recipes!.map((x) => x.cover) } });
+      toast(`${res.ids.length} recipe${res.ids.length > 1 ? 's' : ''} saved`);
+      nav(res.ids.length === 1 ? `/recipe/${res.ids[0]}` : '/', { replace: true });
+    } catch (e: any) { toast(e.message); setSaving(false); }
+  }
+  const problems = r.lines.filter((l: any) => l.status === 'new' && !l.new_sub_recipe).length;
+  return (
+    <main className="screen warm" style={{ paddingBottom: 120 }}>
+      <TopBar title={`Review · ${recipes.length} recipe${recipes.length > 1 ? 's' : ''} found`} back="/add" right={<span className="muted" style={{ fontWeight: 600, paddingRight: 8 }}>{idx + 1} of {recipes.length}</span>} />
+      <div className="row" style={{ gap: 6, margin: '0 0 10px' }}>{recipes.map((_, i) => <button key={i} aria-label={`Recipe ${i + 1}`} onClick={() => setIdx(i)} style={{ flex: 1, height: 6, border: 0, borderRadius: 3, background: i === idx ? 'var(--spice-red)' : 'var(--pole)', cursor: 'pointer' }} />)}</div>
+      {draft.warnings?.map((w: string) => <div key={w} className="banner suggest" style={{ marginBottom: 8 }}>{w}</div>)}
+      <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>{draft.method === 'rules' ? '✓ Read on the server, no AI used' : `Read with ${draft.ai?.connection ?? 'AI'}${draft.ai ? ` · $${draft.ai.costUsd.toFixed(3)}` : ''}`}</div>
+
+      <div className="row" style={{ alignItems: 'center' }}>
+        <Octa n={r.yield_kind === 'quantity' ? `${r.yield_qty}${r.yield_unit ?? ''}` : r.yield_qty} word={r.yield_kind === 'quantity' ? 'MAKES' : 'SERVES'} />
+        <div style={{ flex: 1 }}>
+          <input className="input" aria-label="Recipe title" value={r.title} onChange={(e) => set({ title: e.target.value })} style={{ fontWeight: 800, fontSize: 20 }} />
+        </div>
+      </div>
+      <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+        <label className="field" style={{ width: 110 }}>{r.yield_kind === 'quantity' ? `Makes (${r.yield_unit ?? ''})` : 'Serves'}<input className="input num" inputMode="decimal" value={r.yield_qty} onChange={(e) => set({ yield_qty: Number(e.target.value) || 1, servings_guessed: false })} /></label>
+        <label className="field" style={{ flex: 1 }}>Cuisine<input className="input" list="rv-c" value={r.cuisine ?? ''} onChange={(e) => set({ cuisine: e.target.value })} /></label>
+        <label className="field" style={{ flex: 1 }}>Source<input className="input" list="rv-s" value={r.source ?? ''} onChange={(e) => set({ source: e.target.value })} /></label>
+      </div>
+      {r.servings_guessed && <p className="muted" style={{ fontSize: 13 }}>Servings weren't written, so 4 is a guess. Change it if needed.</p>}
+      <datalist id="rv-c">{meta.cuisines.map((c: string) => <option key={c} value={c} />)}</datalist>
+      <datalist id="rv-s">{meta.sources.map((c: string) => <option key={c} value={c} />)}</datalist>
+      <div className="chips" style={{ marginTop: 10 }}>
+        {meta.labels.slice(0, 14).map((l: string) => { const on = r.labels.includes(l); return <button key={l} className={`chip${on ? '' : ''}`} aria-pressed={on} onClick={() => set({ labels: on ? r.labels.filter((x: string) => x !== l) : [...r.labels, l] })}>{on ? l : `+ ${l}`}</button>; })}
+      </div>
+
+      <h2 className="h2">Ingredients · {r.lines.length}</h2>
+      {problems > 0 && <div className="banner suggest">{problems} ingredient{problems > 1 ? 's are' : ' is'} not in the list yet. Tap “+ New ingredient” or pick a match.</div>}
+      {r.lines.map((l: any, k: number) => {
+        const [cls, txt] = l.new_sub_recipe && !l.ingredient_id ? ['ok', `↳ new sub-recipe “${l.new_sub_recipe}”`] : STATUS[l.status] ?? STATUS.new;
+        return (
+          <div key={k} className="line">
+            <button className="n" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer' }} onClick={() => setPick(k)}>{l.sub_recipe_id && <Icon name="link" size={15} />} {l.display}{l.group && <span> · {l.group}</span>}{l.prep && <span>, {l.prep}</span>}</button>
+            <div className="q">{l.kind === 'to_taste' ? 'to taste' : l.kind === 'as_needed' && l.qty_lo == null ? 'as needed' : l.kind === 'ratio' ? `${l.ratio_pct}%` : [l.qty_lo === l.qty_hi || l.qty_hi == null ? l.qty_lo : `${l.qty_lo}–${l.qty_hi}`, l.unit].filter((x) => x != null).join(' ')}{l.kind === 'optional' ? ' (opt.)' : ''}</div>
+            <div className="raw">“{l.raw}”
+              {l.status === 'new' && !l.new_sub_recipe ? <button className="pill new" style={{ cursor: 'pointer' }} onClick={() => setCreate(k)}>{txt}</button> : <span className={`pill ${cls}`}>{txt}</span>}
+              {l.alternatives?.map((a: any) => <button key={a.id} className="pill suggest" style={{ cursor: 'pointer', border: 0 }} onClick={() => setLine(k, { ingredient_id: a.id, display: a.name, status: 'matched', alternatives: [] })}>or {a.name}?</button>)}
+              <button className="pill" style={{ cursor: 'pointer', border: 0, background: 'none', color: 'var(--danger)' }} aria-label={`Remove ${l.display}`} onClick={() => set({ lines: r.lines.filter((_: any, i: number) => i !== k) })}>remove</button>
+            </div>
+          </div>
+        );
+      })}
+
+      <h2 className="h2">Steps · {r.steps.length}</h2>
+      {r.steps.map((s: string, k: number) => <textarea key={k} className="textarea" rows={2} style={{ marginBottom: 8 }} value={s} aria-label={`Step ${k + 1}`} onChange={(e) => set({ steps: r.steps.map((x: string, i: number) => (i === k ? e.target.value : x)) })} />)}
+      <button className="btn quiet" onClick={() => set({ steps: [...r.steps, ''] })}>+ Add step</button>
+      <h2 className="h2">Story</h2>
+      <textarea className="textarea" rows={3} value={r.story ?? ''} onChange={(e) => set({ story: e.target.value })} placeholder="The little story behind it (optional)" />
+
+      {(dishIds.length > 0 || job.photo_ids?.length > 0) && (<>
+        <h2 className="h2">Cover photo</h2>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          {[...dishIds].map((pid) => <button key={pid} onClick={() => set({ cover: pid })} aria-pressed={r.cover === pid} style={{ padding: 0, width: 84, height: 104, borderRadius: 10, overflow: 'hidden', border: r.cover === pid ? '3px solid var(--spice-red)' : '1px solid var(--pole)', cursor: 'pointer' }}><img src={photoUrl(pid, true)!} alt="Dish" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></button>)}
+          <button className="btn quiet" onClick={() => set({ cover: null })}>No cover</button>
+        </div>
+      </>)}
+      <button className="btn quiet" style={{ marginTop: 14 }} onClick={() => api(`/imports/${id}/retry`, { method: 'POST' }).then(() => location.reload())}><Icon name="spark" size={18} />Read again, more carefully</button>
+
+      <div className="bottom-actions">
+        {idx < recipes.length - 1 ? <button className="btn secondary" onClick={() => setIdx(idx + 1)}>Next recipe</button> : <button className="btn secondary" onClick={() => setIdx(Math.max(0, idx - 1))} disabled={idx === 0}>Previous</button>}
+        <button className="btn primary" disabled={saving} onClick={saveAll}>{saving ? 'Saving…' : recipes.length > 1 ? `Save all ${recipes.length}` : 'Save recipe'}</button>
+      </div>
+      {pick != null && <IngredientPicker allowRecipes initial={r.lines[pick].name} onClose={() => setPick(null)} onPick={(p) => { setLine(pick, p.kind === 'ingredient' ? { ingredient_id: p.id, sub_recipe_id: null, new_sub_recipe: null, display: p.name, status: 'matched', alternatives: [] } : { sub_recipe_id: p.id, ingredient_id: null, new_sub_recipe: null, display: p.name, status: 'linked', alternatives: [] }); setPick(null); }} />}
+      {create != null && <NewIngredient name={r.lines[create].display} onClose={() => setCreate(null)} onCreated={(iid, name) => { setLine(create, { ingredient_id: iid, display: name, status: 'matched', new_sub_recipe: null }); setCreate(null); }} />}
+    </main>
+  );
+}

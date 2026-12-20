@@ -1,0 +1,16 @@
+{
+  "name": "spice-route",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Spice Route: Cookbook by Aupee, a private recipe book PWA",
+  "engines": { "node": ">=22.18" },
+  "workspaces": ["server", "web"],
+  "scripts": {
+    "dev": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "start": "npm start -w server",
+    "seed:build": "node server/scripts/build-seed.mjs",
+    "test": "npm test -w server"
+  }
+}

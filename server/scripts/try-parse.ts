@@ -1,0 +1,4 @@
+import { parseLine, splitItems } from '../src/lib/parse.ts';
+const lines = ['2 cha chamuch morich', '1 chimni holud', 'ek chimti lobon', 'lobon sad moto', 'Poriman moto peyaj', '7-8 ta peyaj kuchi', 'chingri 500 gm', 'Seafood stock 1 liter', 'butter 2 boro chamoch', 'cooking cream adha cup', 'Olive oil (40ml)', 'mustard sauce (opt.)', '50% Butter', '১/২ কাপ পেঁয়াজ কুচি', '২ টেবিল চামচ সরিষার তেল', '1 1/2 tsp jira gura', 'Take 3 liter water', '1 kilo chicken bone', 'garlic chopped', 'dui ta tomato', 'salt and pepper to taste', 'oil for frying'];
+for (const l of lines) { const p = parseLine(l); console.log(l.padEnd(28), '→', JSON.stringify({ n: p.name, q: p.qty_lo === p.qty_hi ? p.qty_lo : [p.qty_lo, p.qty_hi], u: p.unit, k: p.kind, prep: p.prep, note: p.note, r: p.ratio_pct })); }
+console.log(splitItems('Seafood stock 1 liter, chingri 500 gm, 2 ta alu kuchi, 1 ta peyaj kuchi, butter 2 boro chamoch, lobon sad moto, golmorich gura ek chimti'));
