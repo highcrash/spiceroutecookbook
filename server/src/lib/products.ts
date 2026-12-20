@@ -40,9 +40,12 @@ export async function importProducts(db: Db, only?: string[], log: (m: string) =
 }
 
 // words that turn "onion" into a different product ("onion powder", "onion chips")
-const FORM_WORDS = ['butter', 'ghee', 'cheese', 'condensed', 'pink', 'bit', 'himalayan', 'powder', 'paste', 'chips', 'chip', 'sauce', 'flavour', 'flavor', 'flavoured', 'flavored', 'noodles', 'pickle', 'achar', 'seed', 'seeds', 'soup', 'masala', 'mix', 'snack', 'biscuit', 'cake', 'juice', 'drink', 'shampoo', 'soap', 'oil', 'cream', 'frozen', 'ready', 'cookie', 'candy', 'jam', 'jelly', 'pakora', 'bhuna', 'fry', 'roll', 'samosa', 'singara', 'crackers', 'ketchup', 'gura', 'guri', 'dried', 'dry', 'leaf', 'leaves', 'shak', 'tea', 'face', 'hair', 'pack', 'scrub', 'lotion'];
+const ORIGIN = new Set(['turkey']);
+const FORM_WORDS = ['butter', 'ghee', 'cheese', 'condensed', 'pink', 'bit', 'himalayan', 'powder', 'paste', 'chips', 'chip', 'sauce', 'flavour', 'flavor', 'flavoured', 'flavored', 'noodles', 'pickle', 'achar', 'seed', 'seeds', 'soup', 'masala', 'mix', 'snack', 'biscuit', 'cake', 'juice', 'drink', 'shampoo', 'soap', 'oil', 'cream', 'frozen', 'ready', 'cookie', 'candy', 'jam', 'jelly', 'pakora', 'bhuna', 'fry', 'roll', 'samosa', 'singara', 'crackers', 'ketchup', 'gura', 'guri', 'dried', 'dry', 'leaf', 'leaves', 'shak', 'tea', 'face', 'hair', 'pack', 'scrub', 'lotion', 'egg', 'eggs', 'balm', 'gel', 'stock', 'cube', 'franks', 'nugget', 'nuggets', 'salami', 'sausage', 'wash', 'spray', 'cat', 'dog', 'kitten', 'puppy', 'pet', 'chunks', 'imitation', 'stick', 'sticks'];
 
 export function perKg(p: Row): number | null {
+  // sold per piece or pair (live birds, fruit by the piece): not a per-kg price
+  if (/\b(pair|pairs|per ?pc|\/ ?pc|pcs?)\b/i.test(p.name ?? '') && !/\bkg\b/i.test(p.name ?? '')) return null;
   if (p.unit_price != null && (p.unit_per === 'kg' || p.unit_per === 'L')) return p.unit_price;
   if (p.price != null && !p.size_qty && /\b(kg|per kg)\b/i.test(p.name)) return p.price;
   if (p.price != null && !p.size_qty && p.category && /fish|meat|vegetable|fruit/i.test(p.category) && p.price >= 60) return p.price;
@@ -67,8 +70,14 @@ export async function candidateProducts(db: Db, ing: Row, limit = 40): Promise<R
   const rows = await db.query(`SELECT * FROM products WHERE (${conds}) AND price > 0 LIMIT 600`, names);
   const own = new Set(norm(`${ing.name_en} ${ing.name_banglish ?? ''}`).split(' '));
   const good = GOOD_CATEGORY[ing.category] ?? GOOD_CATEGORY.other;
-  const scored = rows.filter((p) => !(p.category && BAD_CATEGORY.test(p.category))).filter((p) => {
-    const words = norm(p.name).split(' ');
+  const ownName = norm(ing.name_en);
+  // a bad category is fine when it is what the ingredient is (dark chocolate in "Chocolate")
+  const badCat = (c: string | null) => { const m = c?.match(BAD_CATEGORY); return !!m && !ownName.includes(m[1].toLowerCase()); };
+  const scored = rows.filter((p) => !badCat(p.category)).filter((p) => {
+    const words = norm(p.name).split(/[^\p{L}]+/u).filter(Boolean);
+    // "... 500gm Turkey": a country of origin at the end, not the ingredient
+    const last = words[words.length - 1];
+    if (ORIGIN.has(last) && words.indexOf(last) === words.length - 1 && words.length > 2) return false;
     return !words.some((w) => FORM_WORDS.includes(w) && !own.has(w));
   }).map((p) => {
     const nm = norm(p.name);

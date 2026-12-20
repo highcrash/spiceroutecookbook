@@ -106,6 +106,49 @@ for (const [raw, v] of Object.entries(im.map)) {
   ing.aliases.add(a); mapped++;
 }
 
+// Common ingredients the recipe map never met (scripts/extra-ingredients.mjs). An alias that already
+// names another ingredient is dropped, and a row whose own name is taken is skipped, so matching stays unambiguous.
+const { ROWS } = await import(pathToUrl(path.join(ROOT, 'server', 'scripts', 'extra-ingredients.mjs')));
+const owner = new Map();
+for (const ing of ingredients.values()) for (const a of ing.aliases) if (!owner.has(a)) owner.set(a, ing.id);
+const nutFile = path.join(out, 'nutrition.json');
+const nutrition = JSON.parse(fs.readFileSync(nutFile, 'utf8'));
+const skipped = [], dropped = [], moves = [];
+let added = 0;
+for (const line of ROWS.split('\n').map((l) => l.trim()).filter(Boolean)) {
+  const takeover = line.startsWith('!');
+  const [id, en, bl, bn, cat, meas, al, nut] = line.replace(/^!/, '').split('|');
+  if (ingredients.has(id)) { skipped.push(id + ' (id exists)'); continue; }
+  const own = [en, bl, bn, id.replace(/_/g, ' ')].map(norm).filter(Boolean);
+  const clash = own.slice(0, 2).find((a) => owner.has(a) && owner.get(a) !== id);
+  if (clash && !takeover) { skipped.push(`${id} ("${clash}" is ${owner.get(clash)})`); continue; }
+  const ing = { id, name_en: en, name_banglish: bl, name_bn: bn, category: cat, aliases: new Set(), usage: 0, default_prep_unit: 'g' };
+  for (const kv of (meas || '').split(',').filter(Boolean)) {
+    const [k, v] = kv.split('=');
+    if (k === 'pw') { ing.piece_weight_g = Number(v); ing.default_prep_unit = 'pc'; }
+    if (k === 'tsp') ing.g_per_tsp = Number(v);
+    if (k === 'cup') ing.g_per_cup = Number(v);
+    if (k === 'd') ing.density = Number(v);
+    if (k === 'e') ing.edible_pct = Number(v);
+  }
+  for (const a of [...own, ...(al || '').split(',').map(norm).filter(Boolean)]) {
+    if (owner.has(a) && owner.get(a) !== id) {
+      if (!takeover) { dropped.push(`${a}→${owner.get(a)}`); continue; }
+      const from = owner.get(a); ingredients.get(from).aliases.delete(a); moves.push([a, from, id]);
+    }
+    ing.aliases.add(a); owner.set(a, id);
+  }
+  ingredients.set(id, ing); added++;
+  const v = (nut || '').split(',').map(Number);
+  if (v.length === 7 && v.every((x) => Number.isFinite(x)) && !nutrition.values[id]) nutrition.values[id] = v;
+}
+fs.writeFileSync(nutFile, JSON.stringify(nutrition, null, 1));
+// existing databases drop these seed aliases from the old ingredient (see seed.ts)
+fs.writeFileSync(path.join(out, 'alias-moves.json'), JSON.stringify(moves));
+console.log(`extra ingredients: ${added} added, ${moves.length} names moved: ${moves.map((m) => m[0] + ' ' + m[1] + '→' + m[2]).join(', ')}`);
+console.log(`skipped: ${skipped.join(', ') || 'none'}`);
+if (dropped.length) console.log(`aliases left with their existing ingredient: ${dropped.join(', ')}`);
+
 const list = [...ingredients.values()].map((i) => ({ ...i, aliases: [...i.aliases].filter(Boolean).sort() }));
 fs.writeFileSync(path.join(out, 'ingredients.json'), JSON.stringify(list));
 fs.writeFileSync(path.join(out, 'measures.json'), JSON.stringify(measures));
