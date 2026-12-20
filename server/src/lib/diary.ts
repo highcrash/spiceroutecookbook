@@ -97,7 +97,7 @@ const STYLE_CSS: Record<DiaryStyle, string> = {
     h3{font:400 3.4mm 'Special Elite',monospace;color:#5e5757;margin:2mm 0 0}ul{list-style:none;padding:0;margin:0}.ings{columns:2;column-gap:4mm}.story{color:#b3261e}.pno{font:400 3mm 'Special Elite',monospace;color:#9a8f80}`,
 };
 
-function recipeBlocks(r: Row, o: DiaryOptions, photoPath: (id: number) => string | null): string {
+function recipeBlocks(r: Row, o: DiaryOptions, photoPath: (id: number) => string | null, section: string | null = null): string {
   const inc = o.include;
   const groups: { title: string | null; lines: Row[] }[] = [];
   for (const l of r.lines) { const g = groups.find((x) => x.title === (l.group ?? null)); if (g) g.lines.push(l); else groups.push({ title: l.group ?? null, lines: [l] }); }
@@ -105,7 +105,8 @@ function recipeBlocks(r: Row, o: DiaryOptions, photoPath: (id: number) => string
   const cover = inc.photos !== false && r.cover_photo_id ? photoPath(r.cover_photo_id) : null;
   const t = r.totals;
   const blocks: string[] = [];
-  blocks.push(`<div class="block head" data-keep>${r.title_bn ? '' : ''}<div class="title-small">${esc(r.cuisine ?? '')}</div><div class="title"${bn(r.title) ? ' lang="bn"' : ''}>${esc(r.title)}</div>
+  if (section) blocks.push(`<div class="block sec-head">${esc(section)}</div>`);
+  blocks.push(`<div class="block head" id="r${r.id}" data-keep><div class="title-small">${esc(r.cuisine ?? '')}</div><div class="title"${bn(r.title) ? ' lang="bn"' : ''}>${esc(r.title)}</div>
     <div class="meta">${r.title_bn ? `<span lang="bn">${esc(r.title_bn)}</span> · ` : ''}${esc(meta)}</div></div>`);
   if (cover) blocks.push(`<div class="block photo-block" data-keep><div class="photo"><img src="${cover}"></div></div>`);
   blocks.push(`<div class="block"><h3>${o.style === 'bujo' ? 'ingredients:' : 'Ingredients'}</h3></div>`);
@@ -147,15 +148,15 @@ export async function buildDiaryHtml(db: Db, ownerId: number, o: DiaryOptions, o
   pages += `<div class="page contents"><div class="deco"></div><div class="sheet"><div class="flow"><div class="block"><div class="title">Contents</div></div>
     ${[...sections.entries()].map(([s, rs]) => `<div class="block toc-sec">${esc(s)}</div>${rs.map((r) => `<div class="block toc"><span>${esc(r.title)}</span><span class="dots"></span><span data-pageof="r${r.id}"></span></div>`).join('')}`).join('')}</div></div><div class="pno"></div></div>`;
   for (const [s, rs] of sections) {
-    pages += `<div class="page divider"><div class="deco"></div><div class="sheet"><div class="div-title">${esc(s)}</div><div class="meta">${rs.length} recipe${rs.length === 1 ? '' : 's'}</div></div><div class="pno"></div></div>`;
-    for (const r of rs) {
+    rs.forEach((r, k) => {
       const v = views.find((x) => x.id === r.id);
-      if (!v) continue;
+      if (!v) return;
       for (const l of v.lines) if (l.ingredient_id) { const e = ingIndex.get(l.ingredient_id) ?? { name: String(l.display_name), recipes: new Set<number>() }; e.recipes.add(v.id); ingIndex.set(l.ingredient_id, e); }
-      pages += `<div class="page recipe" id="r${v.id}" data-title="${esc(v.title)}"><div class="deco"></div><div class="sheet"><div class="flow">${recipeBlocks(v, o, pp)}</div></div><div class="pno"></div></div>`;
-    }
-    pages += `<div class="page notes"><div class="deco"></div><div class="sheet"><div class="title" style="font-size:8mm">Notes</div><div class="lines"></div></div><div class="pno"></div></div>`;
+      const sec = k === 0 && sections.size > 1 ? s : null;
+      pages += `<div class="page recipe" data-title="${esc(v.title)}"><div class="deco"></div><div class="sheet"><div class="flow">${recipeBlocks(v, o, pp, sec)}</div></div><div class="pno"></div></div>`;
+    });
   }
+  pages += `<div class="page notes"><div class="deco"></div><div class="sheet"><div class="title" style="font-size:8mm">Notes</div><div class="lines"></div></div><div class="pno"></div></div>`;
   const idx = [...ingIndex.values()].sort((a, b) => a.name.localeCompare(b.name));
   pages += `<div class="page index"><div class="deco"></div><div class="sheet"><div class="flow"><div class="block"><div class="title">Ingredient index</div></div>
     ${idx.map((e) => `<div class="block idx"><b>${esc(e.name)}</b> → ${[...e.recipes].map((id) => `<span data-pageof="r${id}"></span>`).join(', ')}</div>`).join('')}</div></div><div class="pno"></div></div>`;
@@ -179,12 +180,55 @@ export async function buildDiaryHtml(db: Db, ownerId: number, o: DiaryOptions, o
   .toc{display:flex;gap:2mm}.toc .dots{flex:1;border-bottom:.3mm dotted currentColor;margin-bottom:1.6mm;opacity:.5}.toc-sec{font-weight:700;margin-top:3mm}
   .notes .lines{position:absolute;inset:32mm 14mm 16mm;background:repeating-linear-gradient(180deg,transparent 0 7.6mm,rgba(0,0,0,.18) 7.6mm 7.9mm)}
   .cont{opacity:.7;font-size:.8em}
+  .sep{height:0;margin:5mm 8% 4mm;border-top:.35mm dashed currentColor;opacity:.35}
+  .sec-head{font:400 9mm/1.1 Sacramento,'Dancing Script',cursive;text-align:center;margin:0 0 3mm;padding-bottom:1.5mm;border-bottom:.3mm solid currentColor}
+  .sep + .sec-head{margin-top:1mm}
+  .jot{position:relative;margin-top:5mm;border-top:.3mm dashed currentColor;background:repeating-linear-gradient(180deg,transparent 0 7.6mm,rgba(0,0,0,.14) 7.6mm 7.9mm);background-position:0 3mm}
+  .jot span{position:absolute;top:.8mm;left:0;font-size:3.6mm;opacity:.6}
+  .style-notebook .jot{background:none}
   ${STYLE_CSS[o.style]}
   </style></head><body class="style-${o.style}">${pages}
   <script>
-  // paginate: move overflowing blocks onto continuation pages of the same recipe
-  (function(){
+  // paginate: move overflowing blocks onto continuation pages of the same recipe.
+  // Runs once the handwriting fonts and photos are in, so it measures the real text.
+  function layout(){
     const fits = (flow) => flow.scrollHeight <= flow.clientHeight + 1;
+    // pack: a recipe that fits whole in the space left on the page before it joins that page
+    const recipes = Array.from(document.querySelectorAll('.page.recipe'));
+    let host = null;
+    for (const pg of recipes) {
+      const hflow = host && host.querySelector('.flow'), flow = pg.querySelector('.flow');
+      if (hflow && fits(hflow)) {
+        const sep = document.createElement('div'); sep.className = 'block sep';
+        const kids = Array.from(flow.children);
+        hflow.appendChild(sep); kids.forEach((k) => hflow.appendChild(k));
+        if (fits(hflow)) { host.dataset.title = pg.dataset.title; pg.remove(); continue; }
+        kids.forEach((k) => flow.appendChild(k)); sep.remove();
+      }
+      host = pg;
+    }
+    // grow: a page with room left gets bigger handwriting (up to 1.6x) instead of a blank half page
+    for (const pg of Array.from(document.querySelectorAll('.page.recipe'))) {
+      const flow = pg.querySelector('.flow');
+      if (!fits(flow)) continue;
+      const base = parseFloat(getComputedStyle(flow).fontSize);
+      let k = 1;
+      while (k < 1.6) {
+        flow.style.fontSize = (base * (k + 0.04)) + 'px';
+        if (!fits(flow) || flow.scrollHeight > flow.parentElement.clientHeight * 0.94) { flow.style.fontSize = (base * k) + 'px'; break; }
+        k += 0.04;
+      }
+      // what is still free at the bottom becomes a ruled box for the cook's own notes
+      const sh = flow.parentElement, cs = getComputedStyle(sh);
+      const free = sh.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - flow.scrollHeight;
+      if (free > 110) {
+        const jot = document.createElement('div'); jot.className = 'block jot';
+        jot.innerHTML = '<span>my notes</span>';
+        jot.style.height = Math.floor(free - 24) + 'px';
+        flow.appendChild(jot);
+        if (!fits(flow)) jot.remove();
+      }
+    }
     let guard = 0;
     for (const page of Array.from(document.querySelectorAll('.page'))) {
       let cur = page;
@@ -203,10 +247,12 @@ export async function buildDiaryHtml(db: Db, ownerId: number, o: DiaryOptions, o
     }
     const pages = Array.from(document.querySelectorAll('.page'));
     pages.forEach((p, i) => { p.classList.add((i + 1) % 2 ? 'odd' : 'even'); const n = p.querySelector('.pno'); if (n) n.textContent = String(i + 1); });
-    const pageOf = {}; pages.forEach((p, i) => { if (p.id) pageOf[p.id] = i + 1; });
-    document.querySelectorAll('[data-pageof]').forEach((s) => { s.textContent = 'p. ' + (pageOf[s.getAttribute('data-pageof')] || '?'); });
+    const pageOf = (id) => { const el = document.getElementById(id); const pg = el && el.closest('.page'); return pg ? pages.indexOf(pg) + 1 : '?'; };
+    document.querySelectorAll('[data-pageof]').forEach((s) => { s.textContent = 'p. ' + pageOf(s.getAttribute('data-pageof')); });
     document.body.dataset.pages = String(pages.length);
-  })();
+  }
+  const loaded = new Promise((r) => (document.readyState === 'complete' ? r() : window.addEventListener('load', r)));
+  loaded.then(() => document.fonts.ready).then(layout);
   </script></body></html>`;
   return { html, count: views.length };
 }
@@ -228,7 +274,7 @@ export async function renderPdf(html: string, out: string, pageSize: DiaryOption
     const [w] = SIZES[pageSize];
     await page.setViewport({ width: Math.round(w * 3.78), height: 1000 });
     await page.goto(pathToFileURL(tmp).href, { waitUntil: 'networkidle0', timeout: 120_000 });
-    await page.evaluate(() => (document as any).fonts.ready);
+    await page.waitForFunction(() => !!document.body.dataset.pages, { timeout: 120_000 });
     const pages = await page.evaluate(() => Number(document.body.dataset.pages || 0));
     await fs.promises.mkdir(path.dirname(out), { recursive: true });
     await page.pdf({ path: out, preferCSSPageSize: true, printBackground: true });
