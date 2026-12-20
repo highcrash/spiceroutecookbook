@@ -29,7 +29,8 @@ export default function Diary() {
   const toggleIn = (k: string, v: any) => set(k, o[k].includes(v) ? o[k].filter((x: any) => x !== v) : [...o[k], v]);
   async function showPreview() {
     const r = await fetch('/api/diaries/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
-    setPreview(URL.createObjectURL(new Blob([await r.text()], { type: 'text/html' })));
+    const html = (await r.text()).replace('<head>', `<head><base href="${location.origin}/">`);
+    setPreview(URL.createObjectURL(new Blob([html], { type: 'text/html' })));
   }
   async function make() {
     try { await api('/diaries', { body: o }); toast('Making your diary. It takes a minute.'); reload(); window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e: any) { toast(e.message); }

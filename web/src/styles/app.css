@@ -71,7 +71,7 @@ img { display: block; max-width: 100%; }
 
 /* recipe card */
 .card { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: var(--radius-lg); overflow: hidden; background: var(--road); color: #fff; box-shadow: var(--shadow-card); isolation: isolate; }
-.card > img.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.card > img.cover { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: cover; z-index: -2; }
 .card .ph { position: absolute; left: 33%; top: 24%; width: 34%; opacity: .14; z-index: -2; }
 .card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,0) 38%, rgba(0,0,0,.6) 66%, rgba(0,0,0,.9) 100%); }
 .card .octa { position: absolute; top: 10px; left: 10px; }

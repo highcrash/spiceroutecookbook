@@ -21,6 +21,8 @@
     "@fontsource/galada": "^5.3.1",
     "@fontsource/hind-siliguri": "^5.3.1",
     "@fontsource/kalam": "^5.3.1",
+    "@fontsource/patrick-hand": "^5.3.1",
+    "@fontsource/reenie-beanie": "^5.3.1",
     "@fontsource/sacramento": "^5.3.1",
     "@fontsource/special-elite": "^5.3.1",
     "fastify": "^5.12.10",

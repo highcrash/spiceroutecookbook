@@ -62,6 +62,8 @@ function fontFaces(web = false): string {
     f('special-elite', 'Special Elite', [['special-elite-latin-400-normal.woff2', 400]]),
     f('galada', 'Galada', [['galada-bengali-400-normal.woff2', 400], ['galada-latin-400-normal.woff2', 400]]),
     f('hind-siliguri', 'Hind Siliguri', [['hind-siliguri-bengali-400-normal.woff2', 400], ['hind-siliguri-latin-400-normal.woff2', 400]]),
+    f('patrick-hand', 'Patrick Hand', [['patrick-hand-latin-400-normal.woff2', 400]]),
+    f('reenie-beanie', 'Reenie Beanie', [['reenie-beanie-latin-400-normal.woff2', 400]]),
     f('cormorant-garamond', 'Cormorant Garamond', [['cormorant-garamond-latin-600-normal.woff2', 600]]),
   ].join('\n');
 }
@@ -78,17 +80,17 @@ const STYLE_CSS: Record<DiaryStyle, string> = {
     .sheet{padding:18mm 17mm 16mm}.title{font:700 12mm/1.1 'Dancing Script',cursive;color:#9c3b2a;transform:rotate(-3deg);transform-origin:left}.title-small{display:none}.meta{color:#9c3b2a}
     .photo{float:right;width:38%;margin:0 0 3mm 4mm;shape-outside:circle(50%)}.photo img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 62%,transparent 71%)}
     h3{font-size:4.5mm;letter-spacing:.06em;margin:3mm 0 1mm}ul{list-style:none;padding:0;margin:0}li::before{content:'- '}.pno{color:#8a8282}`,
-  notebook: `.page{background-color:#fdfdf8;background-image:repeating-linear-gradient(180deg,transparent 0 6.4mm,#c9dcef 6.4mm 6.6mm);background-position:0 12mm;font-family:Caveat,'Galada',cursive;color:#1f3a68}
+  notebook: `.page{background-color:#fdfdf8;background-image:repeating-linear-gradient(180deg,transparent 0 6.4mm,#c9dcef 6.4mm 6.6mm);background-position:0 12mm;font-family:'Patrick Hand','Galada',cursive;color:#1f3a68}
     .deco{position:absolute;left:16mm;top:0;bottom:0;border-left:.5mm solid #e58a8a}.deco::before{content:'';position:absolute;left:-12mm;top:8mm;bottom:8mm;width:4mm;background:radial-gradient(circle,#d8d4c8 1.6mm,transparent 1.7mm) 0 0/4mm 12mm repeat-y}
-    .sheet{padding:10mm 9mm 12mm 21mm}.title{font:700 12mm/1.1 Caveat,cursive;color:#b3261e;text-decoration:underline;text-decoration-thickness:.5mm;text-underline-offset:2mm}.title-small{display:none}
+    .sheet{padding:10mm 9mm 12mm 21mm}.title{font:400 11mm/1.1 'Patrick Hand',cursive;color:#b3261e;text-decoration:underline;text-decoration-thickness:.5mm;text-underline-offset:2mm}.title-small{display:none}
     .photo{float:right;width:36%;margin:0 0 3mm 4mm;transform:rotate(3deg);background:#fff;padding:1.5mm;box-shadow:0 .6mm 2mm rgba(0,0,0,.25)}.photo img{width:100%;aspect-ratio:1;object-fit:cover}
-    h3{font:700 6.5mm Caveat;color:#b3261e;margin:3mm 0 0}ul{list-style:none;padding:0;margin:0}li::before{content:'☐ ';font-size:.9em}.ings{columns:2;column-gap:5mm}.story{transform:rotate(-1deg);color:#6b4a2b}`,
+    h3{font:400 6.5mm 'Patrick Hand';color:#b3261e;margin:3mm 0 0}ul{list-style:none;padding:0;margin:0}li::before{content:'☐ ';font-size:.9em}.ings{columns:2;column-gap:5mm}.story{transform:rotate(-1deg);color:#6b4a2b}`,
   journal: `.page{background-color:#f6efe1;background-image:radial-gradient(#d3c6ab .35mm,transparent .4mm);background-size:5mm 5mm;font-family:Kalam,'Galada',cursive;color:#2e2b2b}
     .deco{position:absolute;right:0;top:20mm;width:7mm;height:30mm;background:#5170ff;border-radius:2mm 0 0 2mm}
-    .title{font:700 11mm/1.05 Caveat,cursive}.title-small{display:none}.photo{float:left;width:42%;margin:0 5mm 3mm 0;background:#fff;padding:2.5mm 2.5mm 8mm;transform:rotate(-3deg);box-shadow:0 1mm 3mm rgba(0,0,0,.22)}.photo img{width:100%;aspect-ratio:1;object-fit:cover}
-    h3{font:700 6mm Caveat;color:#d72f28;border-bottom:.4mm dashed #d72f28;margin:3mm 0 1mm}ul{padding-left:4mm;margin:0}.story{background:#fff3d9;padding:2.5mm 3mm;transform:rotate(1.2deg);box-shadow:0 .5mm 1.5mm rgba(0,0,0,.15)}
+    .title{font:700 10mm/1.1 Kalam,cursive}.title-small{display:none}.photo{float:left;width:42%;margin:0 5mm 3mm 0;background:#fff;padding:2.5mm 2.5mm 8mm;transform:rotate(-3deg);box-shadow:0 1mm 3mm rgba(0,0,0,.22)}.photo img{width:100%;aspect-ratio:1;object-fit:cover}
+    h3{font:700 5mm Kalam;color:#d72f28;border-bottom:.4mm dashed #d72f28;margin:3mm 0 1mm}ul{padding-left:4mm;margin:0}.story{background:#fff3d9;padding:2.5mm 3mm;transform:rotate(1.2deg);box-shadow:0 .5mm 1.5mm rgba(0,0,0,.15)}
     .pno{left:50%;right:auto;transform:translateX(-50%);width:8mm;height:8mm;background:#d72f28;color:#fff;display:grid;place-items:center;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}`,
-  cards: `.page{background:#fff;font-family:Caveat,'Galada',cursive;color:#1f3a68}.sheet{padding:8mm}
+  cards: `.page{background:#fff;font-family:'Reenie Beanie','Galada',cursive;color:#1f3a68}.sheet{padding:8mm}.flow{font-size:1.25em;line-height:1.15}
     .flow{background-color:#fbf6e9;background-image:repeating-linear-gradient(180deg,transparent 0 5.6mm,#b9cde6 5.6mm 5.8mm);background-position:0 15mm;border-radius:1mm;box-shadow:0 .6mm 2mm rgba(0,0,0,.18);outline:.5mm dashed #c9c2b9;outline-offset:2.5mm;padding:4mm 5mm}
     .title{font:400 5mm 'Special Elite',monospace;color:#2e2b2b;border-bottom:.5mm solid #d72f28;padding-bottom:1.5mm}.recipe .head .title::before{content:'RECIPE FOR: '}.title-small{display:none}.meta{font:400 3.2mm 'Special Elite',monospace;color:#5e5757}
     .photo{float:right;width:26%;margin:1mm 0 2mm 3mm;border:1.5mm solid #fff;transform:rotate(4deg);box-shadow:0 .5mm 1.5mm rgba(0,0,0,.25)}.photo img{width:100%;aspect-ratio:1;object-fit:cover}
