@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { saveRecipe, recipeView, loadRecipe, type RecipeIn } from '../lib/recipes.ts';
+import { saveRecipe, recipeView, loadRecipe, setDishPhotos, type RecipeIn } from '../lib/recipes.ts';
+import { storePhoto } from './photos.ts';
 import { searchRecipes } from '../lib/search.ts';
 import { notFound, bad } from '../app.ts';
 import type { Db } from '../db.ts';
@@ -90,6 +91,28 @@ export default async function (app: FastifyInstance) {
     await saveRecipe(db, req.user.id, recipe, { id, summary: summary || 'Changed', userId: req.user.id });
     await refreshCache(db, req.user.id, id);
     return { ok: true };
+  });
+  // photo gallery: add dish photos (they go after the current ones; the first photo is the cover)
+  app.post('/api/recipes/:id/photos', async (req) => {
+    const id = Number((req.params as any).id);
+    if (!(await db.one('SELECT 1 FROM recipes WHERE id = $1 AND owner_id = $2', [id, req.user.id]))) throw notFound('Recipe not found.');
+    const added: number[] = [];
+    for await (const part of req.files()) {
+      if (!/^image\//.test(part.mimetype)) throw bad('Only photos can be uploaded.');
+      added.push((await storePhoto(db, req.user.id, await part.toBuffer(), 'dish')).id);
+    }
+    if (!added.length) throw bad('Choose at least one photo.');
+    const cur = (await db.query<{ id: number }>(`SELECT id FROM photos WHERE recipe_id = $1 AND kind = 'dish' ORDER BY sort, id`, [id])).map((p) => Number(p.id));
+    await db.tx((t) => setDishPhotos(t, req.user.id, id, [...cur, ...added], cur[0] ?? added[0]));
+    return { photos: await db.query('SELECT id, kind, w, h FROM photos WHERE recipe_id = $1 ORDER BY sort, id', [id]) };
+  });
+  // reorder / remove: ids is the new list of dish photos, cover first; photos left out are deleted
+  app.put('/api/recipes/:id/photos', async (req) => {
+    const id = Number((req.params as any).id);
+    if (!(await db.one('SELECT 1 FROM recipes WHERE id = $1 AND owner_id = $2', [id, req.user.id]))) throw notFound('Recipe not found.');
+    const ids = ((req.body as any)?.ids ?? []).map(Number).filter(Boolean) as number[];
+    await db.tx((t) => setDishPhotos(t, req.user.id, id, ids, ids[0] ?? null));
+    return { photos: await db.query('SELECT id, kind, w, h FROM photos WHERE recipe_id = $1 ORDER BY sort, id', [id]) };
   });
   app.post('/api/recipes/:id/cooked', async (req) => {
     const id = Number((req.params as { id: string }).id);

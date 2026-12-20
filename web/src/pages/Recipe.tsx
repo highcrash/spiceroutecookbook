@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import { Stepper, Spinner, Sheet, useToast, Octa } from '../components/ui';
 import AddToCookList from '../components/AddToCookList';
 import TellChange from '../components/TellChange';
+import { PhotoSlider, PhotoEditor } from '../components/Photos';
 
 export default function Recipe() {
   const { id } = useParams();
@@ -17,6 +18,8 @@ export default function Recipe() {
   const [tell, setTell] = useState(false);
   const [adding, setAdding] = useState(false);
   const [versions, setVersions] = useState<any[] | null>(null);
+  const [photoSheet, setPhotoSheet] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   const load = (s?: number | null) => api(`/recipes/${id}${s ? `?servings=${s}` : ''}`).then((d) => { setR(d); if (servings == null) setServings(d.yield_qty); }).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, [id]);
@@ -44,13 +47,17 @@ export default function Recipe() {
     await api(`/recipes/${id}/cooked`, { body: { servings } }); toast('Marked as cooked today'); load(servings);
   }
 
+  const dishIds: number[] = r.photos.filter((x: any) => x.kind === 'dish').map((x: any) => Number(x.id));
   return (
     <main className="screen warm" style={{ paddingTop: 0 }}>
       <div className="cover">
-        {r.cover_photo_id ? <img src={photoUrl(r.cover_photo_id)!} alt={r.title} /> : <div style={{ height: '100%', display: 'grid', placeItems: 'center' }}><img src="/brand/spice-route-icon.svg" alt="" style={{ width: 90, opacity: .2 }} /></div>}
+        <PhotoSlider ids={dishIds} title={r.title} />
         <div className="top">
           <button className="icon-btn" aria-label="Back" onClick={() => nav(-1)}><Icon name="back" /></button>
-          <button className="edit" onClick={() => setEditMenu(true)}><Icon name="edit" size={18} />Edit</button>
+          <span className="row" style={{ gap: 8 }}>
+            <button className="edit" aria-label={dishIds.length ? 'Change photos' : 'Add a photo'} onClick={() => setPhotoSheet(true)}><Icon name="camera" size={18} />{dishIds.length ? '' : 'Photo'}</button>
+            <button className="edit" onClick={() => setEditMenu(true)}><Icon name="edit" size={18} />Edit</button>
+          </span>
         </div>
         <div className="txt">
           {(r.source || r.cuisine) && <div className="eyebrow" style={{ color: '#fff' }}>{[r.source && `Source · ${r.source}`, r.cuisine].filter(Boolean).join(' · ')}</div>}
@@ -147,8 +154,17 @@ export default function Recipe() {
           <div className="stack" style={{ marginTop: 8 }}>
             <button className="btn primary block" onClick={() => { setEditMenu(false); setTell(true); }}><Icon name="spark" size={20} />Say what to change</button>
             <Link className="btn secondary block" to={`/recipe/${r.id}/edit`}><Icon name="edit" size={20} />Edit by hand</Link>
+            <button className="btn secondary block" onClick={() => { setEditMenu(false); setPhotoSheet(true); }}><Icon name="camera" size={20} />Change photos</button>
             <button className="btn danger block" onClick={del}><Icon name="trash" size={20} />Delete recipe</button>
           </div>
+        </Sheet>
+      )}
+      {photoSheet && (
+        <Sheet title="Recipe photos" onClose={() => setPhotoSheet(false)}>
+          <PhotoEditor ids={dishIds} busy={photoBusy}
+            onChange={async (ids) => { const res = await api(`/recipes/${r.id}/photos`, { method: 'PUT', body: { ids } }); setR({ ...r, photos: res.photos, cover_photo_id: ids[0] ?? null }); }}
+            onAdd={async (files) => { setPhotoBusy(true); try { const f = new FormData(); for (const x of Array.from(files)) f.append('file', x); const res = await api(`/recipes/${r.id}/photos`, { form: f }); setR({ ...r, photos: res.photos, cover_photo_id: res.photos.find((x: any) => x.kind === 'dish')?.id ?? null }); toast(files.length > 1 ? `${files.length} photos added` : 'Photo added'); } catch (e: any) { toast(e.message); } finally { setPhotoBusy(false); } }} />
+          <button className="btn primary block" style={{ marginTop: 14 }} onClick={() => setPhotoSheet(false)}>Done</button>
         </Sheet>
       )}
       {tell && <TellChange recipe={r} onClose={() => setTell(false)} onApplied={(summary, undoVersion) => { setTell(false); load(servings); toast(`Recipe updated · ${summary}`, undoVersion ? () => restore(undoVersion).catch(() => {}) : undefined); }} />}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { api, photoUrl } from '../api';
+import { api } from '../api';
+import { PhotoEditor } from '../components/Photos';
 import { Icon } from '../components/Icon';
 import { Spinner, useToast, Sheet } from '../components/ui';
 import IngredientPicker, { type PickResult } from '../components/IngredientPicker';
@@ -17,7 +18,7 @@ export const blank = (): EditRecipe => ({ title: '', title_bn: '', yield_kind: '
 export function fromServer(r: any): EditRecipe {
   return {
     title: r.title, title_bn: r.title_bn ?? '', yield_kind: r.yield_kind, yield_qty: r.yield_qty, yield_unit: r.yield_unit ?? '', story: r.story ?? '', cuisine: r.cuisine ?? '', source: r.source ?? '',
-    labels: r.labels ?? [], prep_min: r.prep_min, cook_min: r.cook_min, cover_photo_id: r.cover_photo_id, photo_ids: (r.photos ?? []).map((p: any) => p.id), is_placeholder: r.is_placeholder,
+    labels: r.labels ?? [], prep_min: r.prep_min, cook_min: r.cook_min, cover_photo_id: r.cover_photo_id, photo_ids: (r.photos ?? []).filter((p: any) => p.kind === 'dish').map((p: any) => Number(p.id)), is_placeholder: r.is_placeholder,
     lines: (r.lines ?? []).map((l: any) => ({ key: key(), group: l.group ?? '', raw: l.raw ?? '', ingredient_id: l.ingredient_id, sub_recipe_id: l.sub_recipe_id, name: l.sub_recipe_title ?? l.display_name ?? l.name ?? '', qty_lo: l.qty_lo, qty_hi: l.qty_hi, unit: l.unit, kind: l.kind, prep: l.prep, note: l.note })),
     steps: (r.steps ?? []).map((s: any) => ({ key: key(), text: s.text })),
   };
@@ -37,25 +38,26 @@ export default function RecipeEdit() {
   const toast = useToast();
   const [e, setE] = useState<EditRecipe | null>(id ? null : ((loc.state as any)?.draft ?? blank()));
   const [meta, setMeta] = useState<{ labels: string[]; cuisines: string[]; sources: string[] } | null>(null);
-  const [photos, setPhotos] = useState<{ id: number }[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [picker, setPicker] = useState<string | null>(null);
   const [paste, setPaste] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { api('/meta').then(setMeta); }, []);
-  useEffect(() => { if (id) api(`/recipes/${id}`).then((r) => { setE(fromServer(r)); setPhotos(r.photos); }); }, [id]);
+  useEffect(() => { if (id) api(`/recipes/${id}`).then((r) => setE(fromServer(r))); }, [id]);
   if (!e || !meta) return <Spinner />;
   const set = (p: Partial<EditRecipe>) => setE({ ...e, ...p });
   const setLine = (k2: string, p: Partial<EditLine>) => set({ lines: e.lines.map((l) => (l.key === k2 ? { ...l, ...p } : l)) });
 
-  async function upload(files: FileList | null) {
-    if (!files?.length) return;
-    const f = new FormData(); for (const x of Array.from(files)) f.append('file', x);
-    const r = await api('/photos?kind=dish', { form: f });
-    const ids = r.items.map((x: any) => x.id);
-    setPhotos([...photos, ...r.items]);
-    set({ photo_ids: [...e!.photo_ids, ...ids], cover_photo_id: e!.cover_photo_id ?? ids[0] });
+  async function upload(files: FileList) {
+    setUploading(true);
+    try {
+      const f = new FormData(); for (const x of Array.from(files)) f.append('file', x);
+      const r = await api('/photos?kind=dish', { form: f });
+      const ids = [...e!.photo_ids, ...r.items.map((x: any) => Number(x.id))];
+      setE((cur) => cur && { ...cur, photo_ids: ids, cover_photo_id: ids[0] ?? null });
+    } catch (err: any) { toast(err.message); } finally { setUploading(false); }
   }
   async function save() {
     if (!e!.title.trim()) { toast('Give the recipe a title.'); return; }
@@ -109,17 +111,10 @@ export default function RecipeEdit() {
         </div>
 
         <div>
-          <div className="between"><span className="field">Photos</span><button type="button" className="btn quiet" onClick={() => fileRef.current?.click()}><Icon name="camera" size={18} />Add photos</button></div>
-          <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(x) => upload(x.target.files)} />
-          <div className="row" style={{ flexWrap: 'wrap', marginTop: 6 }}>
-            {photos.map((p) => (
-              <button type="button" key={p.id} onClick={() => set({ cover_photo_id: p.id })} aria-pressed={e.cover_photo_id === p.id} aria-label="Use as cover photo"
-                style={{ padding: 0, border: e.cover_photo_id === p.id ? '3px solid var(--spice-red)' : '1px solid var(--pole)', borderRadius: 10, overflow: 'hidden', width: 84, height: 104, cursor: 'pointer', background: 'var(--pole)' }}>
-                <img src={photoUrl(p.id, true)!} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              </button>
-            ))}
+          <span className="field">Photos</span>
+          <div style={{ marginTop: 6 }}>
+            <PhotoEditor ids={e.photo_ids} busy={uploading} onAdd={upload} onChange={(ids) => set({ photo_ids: ids, cover_photo_id: ids[0] ?? null })} />
           </div>
-          {photos.length > 0 && <p className="muted" style={{ fontSize: 13 }}>Tap a photo to make it the cover.</p>}
         </div>
       </div>
 

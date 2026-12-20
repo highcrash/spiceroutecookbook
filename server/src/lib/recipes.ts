@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from '../config.ts';
 // Recipes: save (with version history), load with scaling, sub-recipe expansion, cost & nutrition.
 import type { Db, Row } from '../db.ts';
 import { toGrams, formatQty } from './grams.ts';
@@ -56,7 +59,7 @@ export async function saveRecipe(db: Db, ownerId: number, input: RecipeIn, opts:
       await t.query('INSERT INTO recipe_versions (recipe_id, version, snapshot, summary, edited_by) VALUES ($1, $2, $3, $4, $5)', [id, prev.version, JSON.stringify(snap), opts.summary || 'Edited', opts.userId ?? ownerId]);
       await t.query(`UPDATE recipes SET title=$1, title_bn=$2, yield_kind=$3, yield_qty=$4, yield_unit=$5, story=$6, cuisine_id=$7, source_id=$8, prep_min=$9, cook_min=$10,
         cover_photo_id=$11, is_basic=$12, is_placeholder=$13, version = version + 1, updated_at = now() WHERE id = $14`,
-        [input.title.trim(), input.title_bn ?? null, input.yield_kind ?? 'servings', input.yield_qty ?? 4, input.yield_unit ?? null, input.story ?? null, cuisine_id, source_id, input.prep_min ?? null, input.cook_min ?? null, input.cover_photo_id ?? null, !!input.is_basic, !!input.is_placeholder, id]);
+        [input.title.trim(), input.title_bn ?? null, input.yield_kind ?? 'servings', input.yield_qty ?? 4, input.yield_unit ?? null, input.story ?? null, cuisine_id, source_id, input.prep_min ?? null, input.cook_min ?? null, input.photo_ids ? (input.cover_photo_id ?? null) : prev.cover_photo_id, !!input.is_basic, !!input.is_placeholder, id]);
       for (const tb of ['recipe_lines', 'recipe_steps', 'recipe_groups', 'recipe_labels']) await t.query(`DELETE FROM ${tb} WHERE recipe_id = $1`, [id]);
     } else {
       id = (await t.one<{ id: number }>(`INSERT INTO recipes (owner_id, title, title_bn, yield_kind, yield_qty, yield_unit, story, cuisine_id, source_id, prep_min, cook_min, cover_photo_id, is_basic, is_placeholder)
@@ -87,7 +90,7 @@ export async function saveRecipe(db: Db, ownerId: number, input: RecipeIn, opts:
       if (!lab) lab = await t.one<{ id: number }>('INSERT INTO labels (name, sort) VALUES ($1, 100) RETURNING id', [name]);
       await t.query('INSERT INTO recipe_labels (recipe_id, label_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, lab!.id]);
     }
-    if (input.photo_ids?.length) await t.query('UPDATE photos SET recipe_id = $1 WHERE id = ANY($2) AND owner_id = $3', [id, input.photo_ids, ownerId]);
+    if (input.photo_ids) await setDishPhotos(t, ownerId, id!, input.photo_ids, input.cover_photo_id ?? null);
     // main ingredients: the two heaviest protein/vegetable lines
     const mains = lines.filter((l) => l.ingredient_id).map((l) => ({ id: l.ingredient_id!, g: (ings.get(l.ingredient_id!) && toGrams(l.qty_hi ?? l.qty_lo ?? null, l.unit ?? null, ings.get(l.ingredient_id!)!)) || 0, cat: ings.get(l.ingredient_id!)?.category }))
       .filter((x) => ['meat', 'fish', 'poultry', 'vegetables', 'dairy'].includes(x.cat)).sort((a, b) => b.g - a.g).slice(0, 2).map((x) => x.id);
@@ -121,7 +124,7 @@ export async function loadRecipe(db: Db, ownerId: number, id: number): Promise<R
   r.groups = await db.query('SELECT id, title, sort FROM recipe_groups WHERE recipe_id = $1 ORDER BY sort', [id]);
   r.lines = await db.query(`SELECT rl.*, g.title AS "group", sr.title AS sub_recipe_title FROM recipe_lines rl LEFT JOIN recipe_groups g ON g.id = rl.group_id LEFT JOIN recipes sr ON sr.id = rl.sub_recipe_id WHERE rl.recipe_id = $1 ORDER BY rl.sort`, [id]);
   r.steps = await db.query('SELECT id, sort, text, timer_sec FROM recipe_steps WHERE recipe_id = $1 ORDER BY sort', [id]);
-  r.photos = await db.query('SELECT id, kind, w, h FROM photos WHERE recipe_id = $1 ORDER BY id', [id]);
+  r.photos = await db.query('SELECT id, kind, w, h FROM photos WHERE recipe_id = $1 ORDER BY sort, id', [id]);
   return r;
 }
 
@@ -232,4 +235,23 @@ export async function recipeView(db: Db, ownerId: number, id: number, servings?:
      UNION ALL SELECT 'changed', rv.at::text, NULL, rv.summary || ' · version ' || (rv.version + 1) FROM recipe_versions rv WHERE rv.recipe_id = $1
      ORDER BY 2 DESC LIMIT 30`, [id]);
   return r;
+}
+
+/** The recipe's dish photos become exactly `ids`, in that order; the cover goes first. Dish photos left out
+ *  are unlinked (their files are removed by deletePhotoFiles when nothing else uses them). Scans are kept. */
+export async function setDishPhotos(t: Db, ownerId: number, recipeId: number, ids: number[], coverId: number | null): Promise<void> {
+  const own = (await t.query<{ id: number; kind: string }>('SELECT id, kind FROM photos WHERE id = ANY($1) AND owner_id = $2', [ids, ownerId]));
+  const dish = ids.filter((x) => own.some((p) => Number(p.id) === Number(x) && p.kind === 'dish'));
+  const order = coverId && dish.includes(coverId) ? [coverId, ...dish.filter((x) => x !== coverId)] : dish;
+  const scans = ids.filter((x) => own.some((p) => Number(p.id) === Number(x) && p.kind === 'scan'));
+  if (scans.length) await t.query('UPDATE photos SET recipe_id = $1 WHERE id = ANY($2)', [recipeId, scans]);
+  const removed = await t.query<{ id: number; path: string }>(`SELECT id, path FROM photos WHERE recipe_id = $1 AND kind = 'dish' AND NOT (id = ANY($2))`, [recipeId, order]);
+  if (removed.length) await t.query('DELETE FROM photos WHERE id = ANY($1)', [removed.map((p) => p.id)]);
+  for (const [k, pid] of order.entries()) await t.query('UPDATE photos SET recipe_id = $1, sort = $2 WHERE id = $3', [recipeId, k, pid]);
+  await t.query('UPDATE recipes SET cover_photo_id = $1 WHERE id = $2', [order[0] ?? null, recipeId]);
+  for (const p of removed) deletePhotoFiles(p.path);
+}
+
+export function deletePhotoFiles(rel: string): void {
+  for (const suf of ['.webp', '_t.webp', '_orig.jpg']) fs.rm(path.join(config.uploadDir, rel + suf), { force: true }, () => {});
 }
