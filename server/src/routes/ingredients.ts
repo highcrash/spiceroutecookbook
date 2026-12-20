@@ -3,6 +3,8 @@ import { getMatcher, invalidateMatcher } from '../lib/matcher.ts';
 import { parseLine, splitItems } from '../lib/parse.ts';
 import { norm, slug } from '../lib/text.ts';
 import { notFound, bad } from '../app.ts';
+import { aiFillIngredient } from '../lib/ingredient-ai.ts';
+import { candidateProducts } from '../lib/products.ts';
 
 export default async function (app: FastifyInstance) {
   const db = app.db;
@@ -28,16 +30,21 @@ export default async function (app: FastifyInstance) {
   app.post('/api/ingredients', async (req) => {
     const b = req.body as any;
     if (!b?.name_en?.trim()) throw bad('Give the ingredient a name.');
+    // supermarket prices keep updating with "Update prices"; a typed (or AI-estimated) price stays as set
+    const priceSource = b.price_per_base == null ? null : b.price_source === 'supermarket' ? 'supermarket' : 'manual';
     let id = slug(b.name_en);
     if (await db.one('SELECT 1 FROM ingredients WHERE id = $1', [id])) id = `${id}_${Date.now().toString(36).slice(-4)}`;
     await db.query(`INSERT INTO ingredients (id, name_en, name_bn, name_banglish, category, default_prep_unit, piece_weight_g, price_per_base, price_base, price_source, price_url, price_note, price_at,
-      kcal_100g, protein_100g, carbs_100g, fat_100g, nutrition_source, created_by)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, CASE WHEN $8::real IS NULL THEN NULL ELSE now() END, $13,$14,$15,$16,$17,$18)`,
+      kcal_100g, protein_100g, carbs_100g, fat_100g, fibre_100g, sugar_100g, sodium_mg_100g, nutrition_source, created_by)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, CASE WHEN $8::real IS NULL THEN NULL ELSE now() END, $13,$14,$15,$16,$17,$18,$19,$20,$21)`,
       [id, b.name_en.trim(), b.name_bn || null, b.name_banglish || null, b.category || 'other', b.default_prep_unit || 'g', b.piece_weight_g ?? null,
-       b.price_per_base ?? null, b.price_base || 'kg', b.price_per_base != null ? 'manual' : null, b.price_url || null, b.price_note || null,
-       b.kcal_100g ?? null, b.protein_100g ?? null, b.carbs_100g ?? null, b.fat_100g ?? null, b.kcal_100g != null ? (b.nutrition_source || 'label') : null, req.user.id]);
+       b.price_per_base ?? null, b.price_base || 'kg', priceSource, b.price_url || null, b.price_note || null,
+       b.kcal_100g ?? null, b.protein_100g ?? null, b.carbs_100g ?? null, b.fat_100g ?? null, b.fibre_100g ?? null, b.sugar_100g ?? null, b.sodium_mg_100g ?? null,
+       b.kcal_100g != null ? (b.nutrition_source || 'label') : null, req.user.id]);
     for (const a of [b.name_en, b.name_banglish, b.name_bn, ...(b.aliases || [])].filter(Boolean)) await db.query(`INSERT INTO ingredient_aliases (alias_norm, ingredient_id, source) VALUES ($1, $2, 'user') ON CONFLICT DO NOTHING`, [norm(a), id]);
-    if (b.price_per_base != null) await db.query(`INSERT INTO price_history (ingredient_id, price_per_base, price_base, source, note) VALUES ($1,$2,$3,'manual',$4)`, [id, b.price_per_base, b.price_base || 'kg', b.price_note || null]);
+    if (b.price_per_base != null) await db.query(`INSERT INTO price_history (ingredient_id, price_per_base, price_base, source, note) VALUES ($1,$2,$3,$4,$5)`, [id, b.price_per_base, b.price_base || 'kg', priceSource, b.price_note || null]);
+    if (priceSource === 'supermarket') for (const p of (await candidateProducts(db, { name_en: b.name_en, name_banglish: b.name_banglish, category: b.category })).slice(0, 12))
+      await db.query('INSERT INTO ingredient_products (ingredient_id, product_id, score) VALUES ($1, $2, 1) ON CONFLICT DO NOTHING', [id, p.id]);
     if (b.price_url || b.price_note) await db.query('INSERT INTO ingredient_links (ingredient_id, owner_id, url, note) VALUES ($1,$2,$3,$4)', [id, req.user.id, b.price_url || null, b.price_note || null]);
     invalidateMatcher();
     return { id };
@@ -75,6 +82,7 @@ export default async function (app: FastifyInstance) {
     await db.query('INSERT INTO ingredient_products (ingredient_id, product_id, pinned) VALUES ($1, $2, true) ON CONFLICT (ingredient_id, product_id) DO UPDATE SET pinned = true', [id, Number(pid)]);
     return { ok: true };
   });
+  app.post('/api/ingredients/ai-fill', async (req) => aiFillIngredient(db, req.user.id, String((req.body as any)?.name ?? '')));
   // parse + match a typed line or a pasted ingredient paragraph (manual entry helper)
   app.post('/api/parse/lines', async (req) => {
     const { text } = req.body as { text: string };

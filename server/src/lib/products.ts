@@ -94,6 +94,19 @@ export async function candidateProducts(db: Db, ing: Row, limit = 40): Promise<R
   return scored.filter((x) => x.sc >= top - 1).slice(0, limit).map((x) => x.p);
 }
 
+/** Everyday price from matching products: 35th percentile of the middle half of per-kg prices, else median per piece. */
+export function priceFromCandidates(cands: Row[]): { price: number | null; base: 'kg' | 'pc'; n: number } {
+  const kgPrices = cands.filter((p) => p.in_stock).map(perKg).filter((x): x is number => x != null && x > 0).sort((a, b) => a - b);
+  if (kgPrices.length) {
+    const lo = Math.floor(kgPrices.length * 0.25), hi = Math.max(lo + 1, Math.ceil(kgPrices.length * 0.75));
+    const mid = kgPrices.slice(lo, hi);
+    return { price: Math.round(mid[Math.floor(mid.length * 0.35)]), base: 'kg', n: kgPrices.length }; // everyday price, not premium
+  }
+  const pcs = cands.filter((p) => p.in_stock && p.size_unit === 'pc' && p.size_qty).map((p) => p.price / p.size_qty).sort((a, b) => a - b);
+  if (pcs.length) return { price: Math.round(pcs[Math.floor(pcs.length / 2)]), base: 'pc', n: 0 };
+  return { price: null, base: 'kg', n: 0 };
+}
+
 /** Median per-kg price of in-stock matches -> ingredients.price_per_base (unless a person set it). */
 export async function refreshIngredientPrices(db: Db, log: (m: string) => void = () => {}): Promise<{ priced: number; changes: { id: string; name: string; from: number | null; to: number }[] }> {
   const ings = await db.query('SELECT * FROM ingredients');
@@ -103,16 +116,7 @@ export async function refreshIngredientPrices(db: Db, log: (m: string) => void =
     if (ing.price_source === 'manual' || ing.price_source === 'purchase') continue;
     const pinned = await db.query('SELECT p.* FROM ingredient_products ip JOIN products p ON p.id = ip.product_id WHERE ip.ingredient_id = $1 AND ip.pinned', [ing.id]);
     const cands = pinned.length ? pinned : await candidateProducts(db, ing);
-    const kgPrices = cands.filter((p) => p.in_stock).map(perKg).filter((x): x is number => x != null && x > 0).sort((a, b) => a - b);
-    let price: number | null = null, base = 'kg';
-    if (kgPrices.length) {
-      const lo = Math.floor(kgPrices.length * 0.25), hi = Math.max(lo + 1, Math.ceil(kgPrices.length * 0.75));
-      const mid = kgPrices.slice(lo, hi);
-      price = Math.round(mid[Math.floor(mid.length * 0.35)]); // everyday price, not premium
-    } else {
-      const pcs = cands.filter((p) => p.in_stock && p.size_unit === 'pc' && p.size_qty).map((p) => p.price / p.size_qty).sort((a, b) => a - b);
-      if (pcs.length) { price = Math.round(pcs[Math.floor(pcs.length / 2)]); base = 'pc'; }
-    }
+    const { price, base, n: kgN } = priceFromCandidates(cands);
     if (!pinned.length) {
       await db.query('DELETE FROM ingredient_products WHERE ingredient_id = $1 AND NOT pinned', [ing.id]);
       for (const p of cands.slice(0, 12)) await db.query('INSERT INTO ingredient_products (ingredient_id, product_id, score) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [ing.id, p.id, 1]);
@@ -122,7 +126,7 @@ export async function refreshIngredientPrices(db: Db, log: (m: string) => void =
     if (ing.price_per_base !== price || ing.price_base !== base) {
       changes.push({ id: ing.id, name: ing.name_en, from: ing.price_per_base, to: price });
       await db.query(`UPDATE ingredients SET price_per_base = $1, price_base = $2, price_source = 'supermarket', price_at = now() WHERE id = $3`, [price, base, ing.id]);
-      await db.query(`INSERT INTO price_history (ingredient_id, price_per_base, price_base, source, note) VALUES ($1, $2, $3, 'supermarket', $4)`, [ing.id, price, base, `median of ${kgPrices.length || 'piece'} matches`]);
+      await db.query(`INSERT INTO price_history (ingredient_id, price_per_base, price_base, source, note) VALUES ($1, $2, $3, 'supermarket', $4)`, [ing.id, price, base, `median of ${kgN || 'piece'} matches`]);
     }
   }
   log(`priced ${priced} ingredients, ${changes.length} changed`);

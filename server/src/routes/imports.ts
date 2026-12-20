@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.ts';
 import { config } from '../config.ts';
-import { readText, rulesConfident, aiDraftToDraft, DRAFT_SCHEMA, DRAFT_SYSTEM, stepTimers, type DraftRecipe, type Draft } from '../lib/reader.ts';
+import { readText, rulesConfident, aiDraftToDraft, DRAFT_SCHEMA, DRAFT_SYSTEM, FIND_SYSTEM, looksLikeDishName, knownListsPrompt, stepTimers, type DraftRecipe, type Draft } from '../lib/reader.ts';
 import { callAI, AiUnavailable, aiStatus, type AiImage } from '../lib/ai.ts';
 import { saveRecipe, type LineIn } from '../lib/recipes.ts';
 import { invalidateMatcher } from '../lib/matcher.ts';
@@ -25,18 +25,31 @@ async function photoImages(db: Db, ownerId: number, ids: number[]): Promise<AiIm
   return out;
 }
 
-async function runImport(db: Db, jobId: number, ownerId: number, text: string, photoIds: number[], escalate = false) {
+async function runImport(db: Db, jobId: number, ownerId: number, text: string, photoIds: number[], escalate = false, mode = 'read') {
   const log: string[] = [];
   const setJob = (status: string, draft: Draft | null, error: string | null = null) => db.query('UPDATE import_jobs SET status = $1, draft = $2, error = $3, log = $4 WHERE id = $5', [status, draft ? JSON.stringify(draft) : null, error, JSON.stringify(log), jobId]);
   try {
     await db.query(`UPDATE import_jobs SET status = 'reading' WHERE id = $1`, [jobId]);
+    if (mode === 'find') {
+      // only a dish name: AI writes a recipe to start from (the cook reviews and changes it before saving)
+      try {
+        const r = await callAI(db, { job: 'PARSE_TEXT', userId: ownerId, system: FIND_SYSTEM, text: `Dish: ${text.trim()}\n\n${await knownListsPrompt(db)}`, schema: DRAFT_SCHEMA, maxTokens: 8000, escalate });
+        log.push(`find: ${r.connection} ($${r.costUsd.toFixed(4)})`);
+        const recipes = (await aiDraftToDraft(db, ownerId, r.data)).slice(0, 1);
+        if (!recipes.length) return setJob('failed', null, `No recipe found for “${text.trim()}”. Check the name, or write the recipe yourself.`);
+        return setJob('ready', { recipes, method: 'ai', mode: 'find', ai: { connection: r.connection, model: r.model, costUsd: r.costUsd }, warnings: ['Written by AI as a starting point. Check the amounts and add, change or remove anything before you save.'] });
+      } catch (e: any) {
+        log.push(`find failed: ${e.message}`);
+        return setJob('failed', null, e instanceof AiUnavailable ? e.message : `Could not find a recipe: ${e.message}`);
+      }
+    }
     let rules: Draft | null = text.trim() ? await readText(db, ownerId, text) : null;
     if (rules) log.push(`rules: ${rules.recipes.length} recipe(s), confident=${rulesConfident(rules)}`);
     if (rules && rulesConfident(rules) && !photoIds.length && !escalate) return setJob('ready', rules);
     const images = await photoImages(db, ownerId, photoIds);
     try {
       const prompt = [images.length ? `There are ${images.length} photo(s), pages 1–${images.length} in order. Some may be photos of the finished dish rather than notes: ignore those for text.` : '', text.trim() ? `Typed text from the cook:\n"""\n${text.trim()}\n"""` : ''].filter(Boolean).join('\n\n');
-      const r = await callAI(db, { job: images.length ? 'READ_PHOTO' : 'PARSE_TEXT', userId: ownerId, system: DRAFT_SYSTEM, text: prompt || 'Read the recipe(s).', images, schema: DRAFT_SCHEMA, maxTokens: 16000, escalate });
+      const r = await callAI(db, { job: images.length ? 'READ_PHOTO' : 'PARSE_TEXT', userId: ownerId, system: DRAFT_SYSTEM, text: `${prompt || 'Read the recipe(s).'}\n\n${await knownListsPrompt(db)}`, images, schema: DRAFT_SCHEMA, maxTokens: 16000, escalate });
       log.push(`ai: ${r.connection} ($${r.costUsd.toFixed(4)})`);
       const recipes = await aiDraftToDraft(db, ownerId, r.data);
       if (!recipes.length && rules) return setJob('ready', { ...rules, warnings: ['AI found no recipe; showing what the rules read.'] });
@@ -56,22 +69,25 @@ export default async function (app: FastifyInstance) {
   const db = app.db;
   app.get('/api/ai/status', async () => aiStatus(db));
   app.post('/api/imports', async (req) => {
-    const b = req.body as { text?: string; photo_ids?: number[] };
+    const b = req.body as { text?: string; photo_ids?: number[]; mode?: string };
     if (!b.text?.trim() && !b.photo_ids?.length) throw bad('Write a recipe or add a photo first.');
-    const job = await db.one<{ id: number }>('INSERT INTO import_jobs (owner_id, text, photo_ids) VALUES ($1, $2, $3) RETURNING id', [req.user.id, b.text ?? '', b.photo_ids ?? []]);
-    if (b.photo_ids?.length) await db.query(`UPDATE photos SET import_id = $1, kind = 'scan' WHERE id = ANY($2) AND owner_id = $3 AND kind <> 'dish'`, [job!.id, b.photo_ids, req.user.id]);
-    void runImport(db, job!.id, req.user.id, b.text ?? '', b.photo_ids ?? []);
+    const mode = b.mode === 'find' || (b.mode == null && !b.photo_ids?.length && looksLikeDishName(b.text ?? '')) ? 'find' : 'read';
+    if (mode === 'find' && !b.text?.trim()) throw bad('Type the name of a dish to find.');
+    const photos = mode === 'find' ? [] : b.photo_ids ?? [];
+    const job = await db.one<{ id: number }>('INSERT INTO import_jobs (owner_id, text, photo_ids, mode) VALUES ($1, $2, $3, $4) RETURNING id', [req.user.id, b.text ?? '', photos, mode]);
+    if (photos.length) await db.query(`UPDATE photos SET import_id = $1, kind = 'scan' WHERE id = ANY($2) AND owner_id = $3 AND kind <> 'dish'`, [job!.id, photos, req.user.id]);
+    void runImport(db, job!.id, req.user.id, b.text ?? '', photos, false, mode);
     return { id: job!.id };
   });
   app.post('/api/imports/:id/retry', async (req) => {
     const id = Number((req.params as any).id);
     const j = await db.one('SELECT * FROM import_jobs WHERE id = $1 AND owner_id = $2', [id, req.user.id]);
     if (!j) throw notFound();
-    void runImport(db, id, req.user.id, j.text ?? '', j.photo_ids ?? [], true);
+    void runImport(db, id, req.user.id, j.text ?? '', j.photo_ids ?? [], true, j.mode ?? 'read');
     return { id };
   });
   app.get('/api/imports/:id', async (req) => {
-    const j = await db.one('SELECT id, status, draft, error, photo_ids, created_at FROM import_jobs WHERE id = $1 AND owner_id = $2', [Number((req.params as any).id), req.user.id]);
+    const j = await db.one('SELECT id, status, mode, draft, error, photo_ids, created_at FROM import_jobs WHERE id = $1 AND owner_id = $2', [Number((req.params as any).id), req.user.id]);
     if (!j) throw notFound();
     if (typeof j.draft === 'string') j.draft = JSON.parse(j.draft);
     return j;
