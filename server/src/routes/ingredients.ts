@@ -7,9 +7,9 @@ import { notFound, bad } from '../app.ts';
 export default async function (app: FastifyInstance) {
   const db = app.db;
   app.get('/api/ingredients', async (req) => {
-    const { q } = req.query as { q?: string };
+    const { q, limit } = req.query as { q?: string; limit?: string };
     const m = await getMatcher(db);
-    if (q && q.trim()) return { items: m.suggest(q, 10) };
+    if (q && q.trim()) return { items: m.suggest(q, Math.min(Number(limit) || 10, 40)) };
     return { items: await db.query(`SELECT i.id, i.name_en, i.name_banglish, i.name_bn, i.category, i.price_per_base, i.price_base,
       (SELECT count(DISTINCT rl.recipe_id)::int FROM recipe_lines rl JOIN recipes r ON r.id = rl.recipe_id WHERE rl.ingredient_id = i.id AND r.owner_id = $1) AS used
       FROM ingredients i ORDER BY i.name_en`, [req.user.id]) };

@@ -75,16 +75,18 @@ export class Matcher {
   }
 
   /** Free-text suggestions for the ingredient picker ("pey" -> Onion). */
-  suggest(q: string, limit = 8): IngredientLite[] {
+  /** Ingredients whose names or other names start with / contain / nearly match the text; `matched` is the name that hit. */
+  suggest(q: string, limit = 8): (IngredientLite & { matched: string })[] {
     const n = norm(q);
     if (!n) return [];
-    const scored = new Map<string, number>();
+    const scored = new Map<string, { s: number; a: string }>();
     for (const [a, id] of this.shortAliases) {
       let s = 0;
       if (a === n) s = 100; else if (a.startsWith(n)) s = 80 - a.length; else if (a.includes(' ' + n)) s = 60 - a.length; else if (n.length >= 4 && levenshtein(n, a.slice(0, n.length), 1) <= 1) s = 40;
-      if (s > (scored.get(id) ?? 0)) scored.set(id, s);
+      if (s > (scored.get(id)?.s ?? 0)) scored.set(id, { s, a });
     }
-    return [...scored.entries()].sort((x, y) => y[1] - x[1]).slice(0, limit).map(([id]) => this.ingredients.get(id)!).filter(Boolean);
+    return [...scored.entries()].sort((x, y) => y[1].s - x[1].s).slice(0, limit)
+      .map(([id, v]) => { const i = this.ingredients.get(id); return i ? { ...i, matched: v.a } : null; }).filter((x): x is IngredientLite & { matched: string } => !!x);
   }
 }
 
